@@ -25,11 +25,21 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
 
 #include <deque>
 
 namespace {
 std::deque<ManifestEntry> entries; // deque: los punteros no cambian al agregar
+// La lista anterior sigue viva hasta la siguiente recarga: el catálogo del dock guarda punteros
+// a sus entradas y se reconstruye un momento después de recargar
+std::deque<ManifestEntry> retired;
+
+const char *MANIFEST_URL = "https://raw.githubusercontent.com/hjmeneses/shader-dock/main/data/shaders.json";
+const int FETCH_TIMEOUT_MS = 15000;
 
 std::string lower(std::string s)
 {
@@ -92,6 +102,7 @@ bool read(const char *path, std::vector<ManifestEntry> &out)
 
 void manifest::load()
 {
+	retired = std::move(entries);
 	entries.clear();
 
 	// 1. El que viene con el plugin
@@ -126,6 +137,56 @@ void manifest::load()
 	for (auto &e : list)
 		entries.push_back(std::move(e));
 	obs_log(LOG_INFO, "manifest: %zu shaders", entries.size());
+}
+
+void manifest::fetch(QObject *owner, std::function<void()> changed)
+{
+	auto *net = new QNetworkAccessManager(owner);
+	QNetworkRequest req{QUrl(MANIFEST_URL)};
+	req.setTransferTimeout(FETCH_TIMEOUT_MS);
+	req.setHeader(QNetworkRequest::UserAgentHeader, QByteArray("shader-dock/") + PLUGIN_VERSION);
+	QNetworkReply *reply = net->get(req);
+
+	QObject::connect(reply, &QNetworkReply::finished, owner, [net, reply, changed]() {
+		reply->deleteLater();
+		net->deleteLater();
+		if (reply->error() != QNetworkReply::NoError) {
+			obs_log(LOG_INFO, "manifest: no update (%s)", reply->errorString().toUtf8().constData());
+			return;
+		}
+		QByteArray body = reply->readAll();
+
+		// Solo se guarda una lista que parezca válida: si GitHub devuelve otra cosa, queda la anterior
+		QJsonDocument doc = QJsonDocument::fromJson(body);
+		if (!doc.isArray() || doc.array().isEmpty() || !doc.array().first().toObject().contains("repo")) {
+			obs_log(LOG_WARNING, "manifest: the downloaded list is not valid, keeping the current one");
+			return;
+		}
+
+		char *dir = obs_module_config_path("");
+		char *path = obs_module_config_path("shaders.json");
+		char *old = os_quick_read_utf8_file(path);
+		bool same = old && body == QByteArray(old);
+		bfree(old);
+		bool saved = false;
+		if (!same) {
+			os_mkdirs(dir);
+			saved = os_quick_write_utf8_file_safe(path, body.constData(), (size_t)body.size(), false,
+							      "tmp", nullptr);
+		}
+		bfree(path);
+		bfree(dir);
+
+		if (same) {
+			obs_log(LOG_INFO, "manifest: the list is up to date");
+		} else if (!saved) {
+			obs_log(LOG_WARNING, "manifest: could not save the downloaded list");
+		} else {
+			obs_log(LOG_INFO, "manifest: downloaded a new list (%d entries)", (int)doc.array().size());
+			load();
+			changed();
+		}
+	});
 }
 
 const ManifestEntry *manifest::by_file(const std::string &file_lower)

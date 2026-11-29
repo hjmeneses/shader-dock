@@ -159,6 +159,9 @@ ShaderDock::ShaderDock(QWidget *parent) : QWidget(parent)
 
 	render();
 	scheduleRefresh();
+
+	// Shaders nuevos sin reinstalar: la lista del repo se baja al abrir OBS
+	manifest::fetch(this, [this]() { scheduleRefresh(); });
 }
 
 ShaderDock::~ShaderDock()

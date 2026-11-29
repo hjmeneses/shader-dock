@@ -21,6 +21,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -36,8 +37,13 @@ struct ManifestEntry {
 	const std::string &display_label() const;
 };
 
+class QObject;
+
 namespace manifest {
 void load();
+// Baja la lista más reciente del repo en segundo plano; si cambió, la guarda en la carpeta de
+// configuración, recarga y llama a changed (en el hilo de Qt). Sin red, se queda la que había.
+void fetch(QObject *owner, std::function<void()> changed);
 const ManifestEntry *by_file(const std::string &file_lower);
 const ManifestEntry *by_kind(const std::string &kind);
 } // namespace manifest
