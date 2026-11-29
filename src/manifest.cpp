@@ -22,15 +22,17 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <util/platform.h>
 #include <plugin-support.h>
 
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
-#include <QUrl>
+#include <QPointer>
 
+#include <curl/curl.h>
+
+#include <atomic>
 #include <deque>
+#include <thread>
 
 namespace {
 std::deque<ManifestEntry> entries; // deque: los punteros no cambian al agregar
@@ -38,8 +40,15 @@ std::deque<ManifestEntry> entries; // deque: los punteros no cambian al agregar
 // a sus entradas y se reconstruye un momento después de recargar
 std::deque<ManifestEntry> retired;
 
+// La descarga usa libcurl (viene con OBS) y no Qt Network: OBS 33 ya no trae el backend TLS de Qt
 const char *MANIFEST_URL = "https://raw.githubusercontent.com/hjmeneses/shader-dock/main/data/shaders.json";
-const int FETCH_TIMEOUT_MS = 15000;
+const long FETCH_TIMEOUT_S = 15;
+const size_t MAX_BYTES = 1024 * 1024;
+
+std::thread worker;
+std::atomic<bool> stopping{false};
+QPointer<QObject> fetchOwner;    // solo se lee en el hilo de Qt
+std::function<void()> onChanged; // idem
 
 std::string lower(std::string s)
 {
@@ -100,6 +109,91 @@ bool read(const char *path, std::vector<ManifestEntry> &out)
 }
 } // namespace
 
+namespace {
+size_t on_data(char *data, size_t size, size_t count, void *user)
+{
+	auto *body = static_cast<std::string *>(user);
+	size_t n = size * count;
+	if (body->size() + n > MAX_BYTES)
+		return 0; // corta: no es la lista
+	body->append(data, n);
+	return n;
+}
+
+int on_progress(void *, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+{
+	return stopping ? 1 : 0; // OBS se está cerrando
+}
+
+// En el hilo de descarga: deja el contenido en body, o el motivo del fallo en error
+void download(std::string &body, std::string &error)
+{
+	CURL *curl = curl_easy_init();
+	if (!curl) {
+		error = "curl_easy_init failed";
+		return;
+	}
+	char errbuf[CURL_ERROR_SIZE] = {};
+	std::string agent = std::string("shader-dock/") + PLUGIN_VERSION;
+	curl_easy_setopt(curl, CURLOPT_URL, MANIFEST_URL);
+	curl_easy_setopt(curl, CURLOPT_USERAGENT, agent.c_str());
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT, FETCH_TIMEOUT_S);
+	curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, on_data);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+	curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, on_progress);
+	curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+	CURLcode rc = curl_easy_perform(curl);
+	if (rc != CURLE_OK)
+		error = errbuf[0] ? errbuf : curl_easy_strerror(rc);
+	curl_easy_cleanup(curl);
+}
+
+// En el hilo de Qt: guarda la lista si cambió, recarga y avisa al dock
+void apply_download(const std::string &body, const std::string &error)
+{
+	if (!error.empty()) {
+		obs_log(LOG_INFO, "manifest: no update (%s)", error.c_str());
+		return;
+	}
+
+	// Solo se guarda una lista que parezca válida: si GitHub devuelve otra cosa, queda la anterior
+	QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
+	if (!doc.isArray() || doc.array().isEmpty() || !doc.array().first().toObject().contains("repo")) {
+		obs_log(LOG_WARNING, "manifest: the downloaded list is not valid, keeping the current one");
+		return;
+	}
+
+	char *dir = obs_module_config_path("");
+	char *path = obs_module_config_path("shaders.json");
+	char *old = os_quick_read_utf8_file(path);
+	bool same = old && body == old;
+	bfree(old);
+	bool saved = false;
+	if (!same) {
+		os_mkdirs(dir);
+		saved = os_quick_write_utf8_file_safe(path, body.c_str(), body.size(), false, "tmp", nullptr);
+	}
+	bfree(path);
+	bfree(dir);
+
+	if (same) {
+		obs_log(LOG_INFO, "manifest: the list is up to date");
+	} else if (!saved) {
+		obs_log(LOG_WARNING, "manifest: could not save the downloaded list");
+	} else {
+		obs_log(LOG_INFO, "manifest: downloaded a new list (%d entries)", (int)doc.array().size());
+		manifest::load();
+		if (onChanged)
+			onChanged();
+	}
+}
+} // namespace
+
 void manifest::load()
 {
 	retired = std::move(entries);
@@ -141,52 +235,34 @@ void manifest::load()
 
 void manifest::fetch(QObject *owner, std::function<void()> changed)
 {
-	auto *net = new QNetworkAccessManager(owner);
-	QNetworkRequest req{QUrl(MANIFEST_URL)};
-	req.setTransferTimeout(FETCH_TIMEOUT_MS);
-	req.setHeader(QNetworkRequest::UserAgentHeader, QByteArray("shader-dock/") + PLUGIN_VERSION);
-	QNetworkReply *reply = net->get(req);
+	if (worker.joinable())
+		return;
+	fetchOwner = owner;
+	onChanged = std::move(changed);
+	stopping = false;
 
-	QObject::connect(reply, &QNetworkReply::finished, owner, [net, reply, changed]() {
-		reply->deleteLater();
-		net->deleteLater();
-		if (reply->error() != QNetworkReply::NoError) {
-			obs_log(LOG_INFO, "manifest: no update (%s)", reply->errorString().toUtf8().constData());
+	worker = std::thread([]() {
+		std::string body, error;
+		download(body, error);
+		if (stopping)
 			return;
-		}
-		QByteArray body = reply->readAll();
-
-		// Solo se guarda una lista que parezca válida: si GitHub devuelve otra cosa, queda la anterior
-		QJsonDocument doc = QJsonDocument::fromJson(body);
-		if (!doc.isArray() || doc.array().isEmpty() || !doc.array().first().toObject().contains("repo")) {
-			obs_log(LOG_WARNING, "manifest: the downloaded list is not valid, keeping the current one");
-			return;
-		}
-
-		char *dir = obs_module_config_path("");
-		char *path = obs_module_config_path("shaders.json");
-		char *old = os_quick_read_utf8_file(path);
-		bool same = old && body == QByteArray(old);
-		bfree(old);
-		bool saved = false;
-		if (!same) {
-			os_mkdirs(dir);
-			saved = os_quick_write_utf8_file_safe(path, body.constData(), (size_t)body.size(), false, "tmp",
-							      nullptr);
-		}
-		bfree(path);
-		bfree(dir);
-
-		if (same) {
-			obs_log(LOG_INFO, "manifest: the list is up to date");
-		} else if (!saved) {
-			obs_log(LOG_WARNING, "manifest: could not save the downloaded list");
-		} else {
-			obs_log(LOG_INFO, "manifest: downloaded a new list (%d entries)", (int)doc.array().size());
-			load();
-			changed();
-		}
+		// Lo demás (guardar, recargar, avisar al dock) va en el hilo de Qt
+		QMetaObject::invokeMethod(
+			QCoreApplication::instance(),
+			[body = std::move(body), error = std::move(error)]() {
+				if (fetchOwner)
+					apply_download(body, error);
+			},
+			Qt::QueuedConnection);
 	});
+}
+
+void manifest::shutdown()
+{
+	stopping = true;
+	if (worker.joinable())
+		worker.join();
+	onChanged = nullptr;
 }
 
 const ManifestEntry *manifest::by_file(const std::string &file_lower)

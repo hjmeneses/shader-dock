@@ -44,6 +44,7 @@ void load();
 // Baja la lista más reciente del repo en segundo plano; si cambió, la guarda en la carpeta de
 // configuración, recarga y llama a changed (en el hilo de Qt). Sin red, se queda la que había.
 void fetch(QObject *owner, std::function<void()> changed);
+void shutdown(); // corta la descarga si sigue en curso (al descargar el plugin)
 const ManifestEntry *by_file(const std::string &file_lower);
 const ManifestEntry *by_kind(const std::string &kind);
 } // namespace manifest
