@@ -171,8 +171,8 @@ void manifest::fetch(QObject *owner, std::function<void()> changed)
 		bool saved = false;
 		if (!same) {
 			os_mkdirs(dir);
-			saved = os_quick_write_utf8_file_safe(path, body.constData(), (size_t)body.size(), false,
-							      "tmp", nullptr);
+			saved = os_quick_write_utf8_file_safe(path, body.constData(), (size_t)body.size(), false, "tmp",
+							      nullptr);
 		}
 		bfree(path);
 		bfree(dir);
