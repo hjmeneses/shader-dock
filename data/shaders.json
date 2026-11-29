@@ -183,6 +183,15 @@
     ]
   },
   {
+    "repo": "live-glass",
+    "label": "Vidrio vivo (plugin)",
+    "label_en": "Live Glass (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "live_glass_filter"
+    ]
+  },
+  {
     "repo": "obs-shader-dock",
     "label": "Perspectiva",
     "label_en": "Perspective",
