@@ -74,6 +74,15 @@
     ]
   },
   {
+    "repo": "obs-retro-tv",
+    "label": "Caja de voz K2I",
+    "label_en": "K2I voice box",
+    "type": "continuous",
+    "files": [
+      "k2i-voicebox.shader"
+    ]
+  },
+  {
     "repo": "obs-kr36",
     "label": "Títulos voladores",
     "label_en": "Flying titles",
