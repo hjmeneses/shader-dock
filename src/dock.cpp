@@ -107,6 +107,7 @@ ShaderDock::ShaderDock(QWidget *parent) : QWidget(parent)
 	tabRow->addWidget(tabGeo);
 	tl->addLayout(tabRow);
 	auto *opts = new QHBoxLayout();
+	opts->setSpacing(14); // sin esto hereda los 2 px de las pestañas y las casillas quedan pegadas
 	showOthers = new QCheckBox(T("ShowOthers"), top);
 	liveOnly = new QCheckBox(T("LiveOnly"), top);
 	showOthers->setObjectName("sdOption");
