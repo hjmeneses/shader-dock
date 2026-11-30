@@ -183,6 +183,27 @@
     ]
   },
   {
+    "repo": "obs-modern-tv",
+    "label": "Hongo",
+    "label_en": "Fungus",
+    "type": "sequence",
+    "duration": 10,
+    "files": [
+      "hongo.shader",
+      "fungus.shader"
+    ]
+  },
+  {
+    "repo": "obs-modern-tv",
+    "label": "Hongo (transición)",
+    "label_en": "Fungus (transition)",
+    "type": "stinger",
+    "files": [
+      "hongo-transicion.shader",
+      "fungus-transition.shader"
+    ]
+  },
+  {
     "repo": "light-trace",
     "label": "Trazo de luz (plugin)",
     "label_en": "Light Trace (plugin)",
