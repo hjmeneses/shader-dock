@@ -75,6 +75,12 @@ Un filtro nativo se reconoce por su id (campo `kinds`); un *User-defined shader*
 
 Igual que la [plantilla oficial de plugins de OBS](https://github.com/obsproject/obs-plugintemplate), con Qt: `cmake --preset windows-x64` y `cmake --build build_x64 --config RelWithDebInfo`.
 
+## macOS y Linux
+
+El plugin se compila en CI para macOS y Ubuntu con cada cambio. Se probó en OBS 33 real en Ubuntu 26.04 (WSL): se instaló con el `.deb` de la release, OBS lo cargó y el panel descargó la lista de shaders actualizada. Falta probarlo en una Mac; si algo se ve distinto ahí, abre un issue.
+
+En Linux, el `.deb` instala en `/usr`, donde busca plugins el OBS del PPA de Ubuntu (`ppa:obsproject/obs-studio`). El `.deb` de OBS que se publica en GitHub instala en `/usr/local` y no busca en `/usr`. Con ese OBS, enlaza `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` en `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` y `/usr/share/obs/obs-plugins/shader-dock` en `/usr/local/share/obs/obs-plugins/`.
+
 ## Transparencia y uso de IA
 
 Siguiendo las [directrices de recursos de OBS](https://obsproject.com/forum/resources/) y la [política de IA de OBS Studio](https://github.com/obsproject/obs-studio/blob/master/CONTRIBUTING.md#aimachine-learning-policy):
@@ -100,6 +106,12 @@ A native **OBS Studio** dock (C++ / Qt) that scans every scene and source for th
 - **Live scene only** lists just the scene on air, including groups and nested scenes. When it has none, a card says so and **Add filter…** opens the filters of the selected source. **Show other shaders** includes *User-defined shader* filters that are not from these repos.
 
 Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, generated from obs-shader-dock's `shaders.js` with `node tools/manifest.mjs ../obs-shader-dock/shaders.js`.
+
+### macOS and Linux
+
+The plugin is built in CI for macOS and Ubuntu on every change. It was tried in real OBS 33 on Ubuntu 26.04 (WSL): installed from the release `.deb`, OBS loaded it and the dock downloaded the updated shader list. It still needs a try on a Mac; if something looks different there, please open an issue.
+
+On Linux, the `.deb` installs to `/usr`, where the OBS from the Ubuntu PPA (`ppa:obsproject/obs-studio`) looks for plugins. The OBS `.deb` published on GitHub installs to `/usr/local` and doesn't look in `/usr`. With that OBS, link `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` into `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` and `/usr/share/obs/obs-plugins/shader-dock` into `/usr/local/share/obs/obs-plugins/`.
 
 ### Development Transparency & AI Disclosure
 
