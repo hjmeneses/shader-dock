@@ -23,6 +23,16 @@
   },
   {
     "repo": "obs-loving-spies",
+    "label": "Sangre (transición)",
+    "label_en": "Blood (transition)",
+    "type": "stinger",
+    "files": [
+      "sangre-transicion.shader",
+      "blood-transition.shader"
+    ]
+  },
+  {
+    "repo": "obs-loving-spies",
     "label": "Títulos con siluetas",
     "label_en": "Silhouette titles",
     "type": "continuous",
