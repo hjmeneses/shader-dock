@@ -223,6 +223,16 @@
     ]
   },
   {
+    "repo": "jjanamorphic-lens",
+    "label": "JJAnamorphic Lens (plugin)",
+    "label_en": "JJAnamorphic Lens (plugin)",
+    "type": "sequence",
+    "duration": 4,
+    "kinds": [
+      "jjanamorphic_lens_filter"
+    ]
+  },
+  {
     "repo": "obs-shader-dock",
     "label": "Perspectiva",
     "label_en": "Perspective",
