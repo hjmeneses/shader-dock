@@ -204,6 +204,16 @@
     ]
   },
   {
+    "repo": "obs-modern-tv",
+    "label": "Lluvia digital",
+    "label_en": "Digital rain",
+    "type": "continuous",
+    "files": [
+      "lluvia-digital.shader",
+      "digital-rain.shader"
+    ]
+  },
+  {
     "repo": "light-trace",
     "label": "Trazo de luz (plugin)",
     "label_en": "Light Trace (plugin)",
