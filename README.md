@@ -63,7 +63,9 @@ Si mueves los sliders en las propiedades del filtro, el pad se pone al día.
 
 ## Agregar un shader
 
-La lista de shaders reconocidos es `data/shaders.json`, generada a partir del `shaders.js` de [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock). Después del push, quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders):
+La lista de shaders reconocidos es `data/shaders.json`, generada a partir del `shaders.js` de [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock). **No se edita a mano:** agrega el shader en `shaders.js` y el workflow **Catalog Sync** regenera y sube `data/shaders.json` (a diario, a mano desde *Actions* o al momento si obs-shader-dock tiene el secreto `CATALOG_DISPATCH_TOKEN`). Quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders).
+
+Para regenerarla en local:
 
 ```
 node tools/manifest.mjs ../obs-shader-dock/shaders.js
@@ -105,7 +107,7 @@ A native **OBS Studio** dock (C++ / Qt) that scans every scene and source for th
   - **Perspective** (`perspective.shader`): four anchors over a perspective grid; **Shift** mirrors the neighbouring corner, drag inside or **Alt** moves everything, ⤢ toggles the filter's Expand margin.
 - **Live scene only** lists just the scene on air, including groups and nested scenes. When it has none, a card says so and **Add filter…** opens the filters of the selected source. **Show other shaders** includes *User-defined shader* filters that are not from these repos.
 
-Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, generated from obs-shader-dock's `shaders.js` with `node tools/manifest.mjs ../obs-shader-dock/shaders.js`.
+Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, generated from obs-shader-dock's `shaders.js`; the **Catalog Sync** workflow regenerates and commits it automatically (locally: `node tools/manifest.mjs ../obs-shader-dock/shaders.js`).
 
 ### macOS and Linux
 
