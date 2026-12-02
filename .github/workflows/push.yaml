@@ -6,6 +6,9 @@ on:
       - master
       - main
       - 'release/**'
+    # Un cambio solo del catálogo no recompila el plugin (llega en la siguiente release).
+    paths-ignore:
+      - 'data/shaders.json'
     tags:
       - '*'
 permissions:

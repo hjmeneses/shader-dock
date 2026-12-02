@@ -63,13 +63,13 @@ Si mueves los sliders en las propiedades del filtro, el pad se pone al día.
 
 ## Agregar un shader
 
-La lista de shaders reconocidos es `data/shaders.json`, generada a partir del `shaders.js` de [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock). **No se edita a mano:** agrega el shader en `shaders.js` y el workflow **Catalog Sync** regenera y sube `data/shaders.json` (a diario, a mano desde *Actions* o al momento si obs-shader-dock tiene el secreto `CATALOG_DISPATCH_TOKEN`). Quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders).
+La lista de shaders reconocidos es `data/shaders.json`, y es la fuente de verdad del catálogo: para agregar un shader, agrega aquí su entrada. Quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders). Lo demás se pone al día solo:
 
-Para regenerarla en local:
+- El workflow **Catalog** valida la lista (`node tools/check-catalog.mjs data/shaders.json`).
+- [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock) regenera su `shaders.js` con **Catalog Sync**: a diario o, si existe aquí el secreto `CATALOG_DISPATCH_TOKEN`, al momento del push.
+- Cada pack de shaders corre la misma verificación y falla si tiene un `.shader` que no está en la lista. Los que no deben salir en el dock van en `.catalog-ignore` del pack. Agrega primero la entrada aquí y después sube el shader al pack.
 
-```
-node tools/manifest.mjs ../obs-shader-dock/shaders.js
-```
+Cada entrada lleva `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` o `corners`), `duration` (para secuencias) y `files` y/o `kinds`.
 
 Un filtro nativo se reconoce por su id (campo `kinds`); un *User-defined shader*, por el nombre de su archivo.
 
@@ -107,7 +107,7 @@ A native **OBS Studio** dock (C++ / Qt) that scans every scene and source for th
   - **Perspective** (`perspective.shader`): four anchors over a perspective grid; **Shift** mirrors the neighbouring corner, drag inside or **Alt** moves everything, ⤢ toggles the filter's Expand margin.
 - **Live scene only** lists just the scene on air, including groups and nested scenes. When it has none, a card says so and **Add filter…** opens the filters of the selected source. **Show other shaders** includes *User-defined shader* filters that are not from these repos.
 
-Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, generated from obs-shader-dock's `shaders.js`; the **Catalog Sync** workflow regenerates and commits it automatically (locally: `node tools/manifest.mjs ../obs-shader-dock/shaders.js`).
+Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, the single source of truth of the catalog: add new shaders there. The **Catalog** workflow validates it, obs-shader-dock regenerates its `shaders.js` from it automatically, and every shader pack fails its **Catalog** check if it ships a `.shader` missing from the list (exceptions go in the pack's `.catalog-ignore`).
 
 ### macOS and Linux
 

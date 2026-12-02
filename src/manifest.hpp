@@ -16,8 +16,8 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-// Manifiesto de shaders propios (data/shaders.json, generado desde shaders.js del dock HTML
-// con tools/manifest.mjs): cómo reconocer cada filtro y qué controles darle.
+// Manifiesto de shaders propios (data/shaders.json, la fuente de verdad del catálogo):
+// cómo reconocer cada filtro y qué controles darle.
 
 #pragma once
 

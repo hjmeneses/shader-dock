@@ -1,0 +1,59 @@
+name: Catalog
+
+# Verifica el catálogo de shaders (data/shaders.json, la fuente de verdad).
+# - En este repo: valida el catálogo y avisa a obs-shader-dock cuando cambia, para que
+#   regenere su shaders.js.
+# - Desde los packs (obs-retro-tv, obs-kr36…): se llama con
+#     uses: hjmeneses/shader-dock/.github/workflows/catalog-check.yml@main
+#   y falla si el pack tiene un .shader que no está en el catálogo o al revés.
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: ['data/shaders.json', 'tools/check-catalog.mjs', 'tools/shaders-js.mjs', '.github/workflows/catalog-check.yml']
+  pull_request:
+    paths: ['data/shaders.json', 'tools/check-catalog.mjs', 'tools/shaders-js.mjs', '.github/workflows/catalog-check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout pack 🛒
+        uses: actions/checkout@v4
+
+      - name: Checkout catálogo 📚
+        uses: actions/checkout@v4
+        with:
+          repository: hjmeneses/shader-dock
+          ref: main
+          path: .catalog
+
+      - name: Verificar 🔍
+        run: |
+          # En un PR de este repo se valida el catálogo propuesto, no el de main.
+          src=.catalog
+          if [ "${GITHUB_REPOSITORY}" = "hjmeneses/shader-dock" ]; then src=.; fi
+          node "${src}/tools/check-catalog.mjs" "${src}/data/shaders.json" \
+            --repo "${GITHUB_REPOSITORY#*/}" --dir .
+
+  notify:
+    # Aviso inmediato a obs-shader-dock. Opcional: requiere el secreto CATALOG_DISPATCH_TOKEN
+    # (token fine-grained con Contents: read/write sobre hjmeneses/obs-shader-dock).
+    # Sin él, obs-shader-dock se sincroniza solo una vez al día.
+    needs: check
+    if: github.repository == 'hjmeneses/shader-dock' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Avisar a obs-shader-dock 📣
+        env:
+          GH_TOKEN: ${{ secrets.CATALOG_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "Sin CATALOG_DISPATCH_TOKEN: obs-shader-dock se sincronizará en su ejecución diaria"
+            exit 0
+          fi
+          gh api repos/hjmeneses/obs-shader-dock/dispatches -f event_type=catalog-updated
