@@ -69,6 +69,7 @@ private:
 	gs_stagesurf_t *stage[2] = {nullptr, nullptr};
 	bool staged[2] = {false, false}; // copia hecha y aún sin leer
 	int current = 0;                 // surface de este cuadro (la copiada hace dos cuadros)
+	uint64_t lastFrame = 0;          // el callback corre una vez por mezcla de video: solo cuenta la primera
 };
 
 // Área de dibujo con la captura de fondo; la comparten los dos pads

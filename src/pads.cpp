@@ -125,6 +125,13 @@ void SourceGrabber::renderCallback(void *param, uint32_t, uint32_t)
 
 void SourceGrabber::renderFrame()
 {
+	// Con varias mezclas (p. ej. un canvas vertical) OBS llama a los main render callbacks una vez por
+	// mezcla en el mismo cuadro; alternar en cada llamada leería la surface un cuadro antes
+	const uint64_t frame = obs_get_video_frame_time();
+	if (frame == lastFrame)
+		return;
+	lastFrame = frame;
+
 	const int idx = current;
 	current ^= 1;
 
@@ -245,6 +252,9 @@ PadBase::PadBase(obs_source_t *src, obs_source_t *flt, QWidget *parent)
 
 PadBase::~PadBase()
 {
+	// Primero quitar el render callback: así ninguna captura llega a un pad a medio destruir
+	delete grabber;
+	grabber = nullptr;
 	OBSSourceAutoRelease s = obs_weak_source_get_source(source);
 	if (s)
 		obs_source_dec_showing(s);
