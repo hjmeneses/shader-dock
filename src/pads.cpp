@@ -85,13 +85,96 @@ QIcon reset_icon(const QColor &color)
 
 /* ------------------------------------------------------------------ captura */
 
-QImage grab_source(obs_source_t *source, int max_width, double margin)
+SourceGrabber::SourceGrabber(QObject *parent) : QObject(parent)
 {
-	if (!source)
-		return {};
-	uint32_t w = obs_source_get_width(source), h = obs_source_get_height(source);
+	obs_add_main_render_callback(renderCallback, this);
+}
+
+SourceGrabber::~SourceGrabber()
+{
+	// obs_remove_main_render_callback toma el mismo mutex con el que OBS llama a los callbacks:
+	// al regresar, el nuestro ya no está corriendo ni va a volver a correr
+	obs_remove_main_render_callback(renderCallback, this);
+	obs_enter_graphics();
+	gs_stagesurface_destroy(stage[0]);
+	gs_stagesurface_destroy(stage[1]);
+	gs_texrender_destroy(texrender);
+	obs_leave_graphics();
+	obs_weak_source_release(reqSource);
+}
+
+void SourceGrabber::request(obs_source_t *source, int max_width, double margin)
+{
+	obs_weak_source_t *weak = source ? obs_source_get_weak_source(source) : nullptr;
+	obs_weak_source_t *old;
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		old = reqSource;
+		reqSource = weak;
+		reqWidth = max_width;
+		reqMargin = margin;
+		pending = true;
+	}
+	obs_weak_source_release(old);
+}
+
+void SourceGrabber::renderCallback(void *param, uint32_t, uint32_t)
+{
+	static_cast<SourceGrabber *>(param)->renderFrame();
+}
+
+void SourceGrabber::renderFrame()
+{
+	const int idx = current;
+	current ^= 1;
+
+	// 1) Esta surface se copió hace dos cuadros: el GPU ya terminó y leerla no lo detiene
+	if (staged[idx]) {
+		staged[idx] = false;
+		gs_stagesurf_t *s = stage[idx];
+		const uint32_t cw = gs_stagesurface_get_width(s), ch = gs_stagesurface_get_height(s);
+		uint8_t *data;
+		uint32_t linesize;
+		QImage img;
+		if (gs_stagesurface_map(s, &data, &linesize)) {
+			// El resultado queda premultiplicado (color ya multiplicado por alfa)
+			img = QImage((int)cw, (int)ch, QImage::Format_RGBA8888_Premultiplied);
+			for (uint32_t y = 0; y < ch; y++)
+				memcpy(img.scanLine((int)y), data + (size_t)y * linesize, (size_t)cw * 4);
+			gs_stagesurface_unmap(s);
+		}
+		emit captured(img); // conexión en cola: se entrega en el hilo de Qt
+	}
+
+	// 2) Petición nueva: dibujar la fuente y copiarla a esta misma surface (ya está libre)
+	obs_weak_source_t *weak = nullptr;
+	int max_width = 0;
+	double margin = 0.0;
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		if (!pending)
+			return;
+		pending = false;
+		weak = reqSource;
+		reqSource = nullptr;
+		max_width = reqWidth;
+		margin = reqMargin;
+	}
+	obs_source_t *source = obs_weak_source_get_source(weak);
+	obs_weak_source_release(weak);
+	if (stageNew(stage[idx], source, max_width, margin))
+		staged[idx] = true;
+	else
+		emit captured(QImage());
+	obs_source_release(source);
+}
+
+bool SourceGrabber::stageNew(gs_stagesurf_t *&surface, obs_source_t *source, int max_width, double margin)
+{
+	const uint32_t w = source ? obs_source_get_width(source) : 0;
+	const uint32_t h = source ? obs_source_get_height(source) : 0;
 	if (!w || !h)
-		return {};
+		return false;
 	// Con margen se ve también lo que el filtro dibuja fuera del recuadro (BFX no recorta)
 	const double mx = w * margin, my = h * margin;
 	const double fw = w + 2 * mx, fh = h + 2 * my;
@@ -101,36 +184,32 @@ QImage grab_source(obs_source_t *source, int max_width, double margin)
 		ch = std::max<uint32_t>(1, (uint32_t)std::lround(fh * cw / fw));
 	}
 
-	QImage img;
-	obs_enter_graphics();
-	gs_texrender_t *tr = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
-	gs_stagesurf_t *stage = gs_stagesurface_create(cw, ch, GS_RGBA);
-	if (tr && stage && gs_texrender_begin(tr, cw, ch)) {
-		struct vec4 clear;
-		vec4_zero(&clear);
-		gs_clear(GS_CLEAR_COLOR, &clear, 0.0f, 0);
-		gs_ortho((float)-mx, (float)(w + mx), (float)-my, (float)(h + my), -100.0f, 100.0f);
-		gs_blend_state_push();
-		gs_blend_function_separate(GS_BLEND_SRCALPHA, GS_BLEND_INVSRCALPHA, GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
-		obs_source_video_render(source);
-		gs_blend_state_pop();
-		gs_texrender_end(tr);
-
-		gs_stage_texture(stage, gs_texrender_get_texture(tr));
-		uint8_t *data;
-		uint32_t linesize;
-		if (gs_stagesurface_map(stage, &data, &linesize)) {
-			// El resultado queda premultiplicado (color ya multiplicado por alfa)
-			img = QImage((int)cw, (int)ch, QImage::Format_RGBA8888_Premultiplied);
-			for (uint32_t y = 0; y < ch; y++)
-				memcpy(img.scanLine((int)y), data + (size_t)y * linesize, (size_t)cw * 4);
-			gs_stagesurface_unmap(stage);
-		}
+	// El texrender y las surfaces se reusan; solo se recrea una surface si cambia el tamaño
+	if (!texrender)
+		texrender = gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+	else
+		gs_texrender_reset(texrender);
+	if (surface && (gs_stagesurface_get_width(surface) != cw || gs_stagesurface_get_height(surface) != ch)) {
+		gs_stagesurface_destroy(surface);
+		surface = nullptr;
 	}
-	gs_stagesurface_destroy(stage);
-	gs_texrender_destroy(tr);
-	obs_leave_graphics();
-	return img;
+	if (!surface)
+		surface = gs_stagesurface_create(cw, ch, GS_RGBA);
+	if (!texrender || !surface || !gs_texrender_begin(texrender, cw, ch))
+		return false;
+
+	struct vec4 clear;
+	vec4_zero(&clear);
+	gs_clear(GS_CLEAR_COLOR, &clear, 0.0f, 0);
+	gs_ortho((float)-mx, (float)(w + mx), (float)-my, (float)(h + my), -100.0f, 100.0f);
+	gs_blend_state_push();
+	gs_blend_function_separate(GS_BLEND_SRCALPHA, GS_BLEND_INVSRCALPHA, GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
+	obs_source_video_render(source);
+	gs_blend_state_pop();
+	gs_texrender_end(texrender);
+
+	gs_stage_texture(surface, gs_texrender_get_texture(texrender));
+	return true;
 }
 
 /* ------------------------------------------------------------------ base */
@@ -149,6 +228,8 @@ PadBase::PadBase(obs_source_t *src, obs_source_t *flt, QWidget *parent)
 		obs_source_inc_showing(src);
 	shotTimer.setSingleShot(true);
 	connect(&shotTimer, &QTimer::timeout, this, &PadBase::grabNow);
+	grabber = new SourceGrabber(this);
+	connect(grabber, &SourceGrabber::captured, this, &PadBase::onShot, Qt::QueuedConnection);
 
 	auto *v = new QVBoxLayout(this);
 	v->setContentsMargins(0, 0, 0, 0);
@@ -222,12 +303,16 @@ void PadBase::refreshShot(int delay)
 
 void PadBase::grabNow()
 {
-	if (shotBusy)
-		return;
-	shotBusy = true;
 	OBSSourceAutoRelease s = obs_weak_source_get_source(source);
-	QImage img = grab_source(s, shotWidth, shotMargin);
-	shotBusy = false;
+	if (!s) {
+		onShot(QImage());
+		return;
+	}
+	grabber->request(s, shotWidth, shotMargin);
+}
+
+void PadBase::onShot(const QImage &img)
+{
 	// Recién mostrada, la fuente puede tardar unos cuadros en cargar: se reintenta
 	bool empty = img.isNull();
 	if (!empty) {

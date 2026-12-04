@@ -30,14 +30,46 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QWidget>
 
 #include <array>
+#include <mutex>
 
 #include "widgets.hpp"
 
 class QLabel;
 class QToolButton;
 
-// Captura de la fuente con sus filtros, como la ve la escena (null si no se pudo)
-QImage grab_source(obs_source_t *source, int max_width, double margin = 0.0);
+// Captura de la fuente con sus filtros, como la ve la escena. Se dibuja en el hilo de render de
+// OBS (un render callback) y se lee dos cuadros después, con dos stage surfaces alternadas: el hilo
+// de Qt nunca toma el lock de gráficos ni espera al GPU. Si llegan varias peticiones antes del
+// siguiente cuadro, solo cuenta la última.
+class SourceGrabber : public QObject {
+	Q_OBJECT
+public:
+	explicit SourceGrabber(QObject *parent = nullptr);
+	~SourceGrabber() override;
+	// Hilo de Qt. margin: espacio alrededor de la fuente, por lado (fracción de su tamaño)
+	void request(obs_source_t *source, int max_width, double margin);
+
+signals:
+	void captured(QImage img); // null si no se pudo; llega en el hilo de Qt
+
+private:
+	static void renderCallback(void *param, uint32_t cx, uint32_t cy);
+	void renderFrame();
+	bool stageNew(gs_stagesurf_t *&surface, obs_source_t *source, int max_width, double margin);
+
+	// Petición pendiente (la protege mutex)
+	std::mutex mutex;
+	obs_weak_source_t *reqSource = nullptr;
+	int reqWidth = 0;
+	double reqMargin = 0.0;
+	bool pending = false;
+
+	// Solo en el hilo de render
+	gs_texrender_t *texrender = nullptr;
+	gs_stagesurf_t *stage[2] = {nullptr, nullptr};
+	bool staged[2] = {false, false}; // copia hecha y aún sin leer
+	int current = 0;                 // surface de este cuadro (la copiada hace dos cuadros)
+};
 
 // Área de dibujo con la captura de fondo; la comparten los dos pads
 class PadBase : public QWidget {
@@ -54,7 +86,7 @@ protected:
 	QImage shot;
 	QTimer shotTimer;
 	bool drag = false;
-	bool shotBusy = false;
+	SourceGrabber *grabber;
 	int shotWidth = 480;
 	double shotMargin = 0.0; // margen alrededor de la fuente en la captura, por lado
 	int emptyShots = 0;      // capturas vacías seguidas (la fuente aún cargando)
@@ -62,7 +94,8 @@ protected:
 	void apply(obs_data_t *settings);    // cambia los ajustes del filtro (los demás se conservan)
 	OBSDataAutoRelease settings() const; // ajustes actuales del filtro
 	void refreshShot(int delay);         // captura nueva dentro de delay ms
-	void grabNow();                      // captura ya (al arrastrar)
+	void grabNow();                      // captura en el siguiente cuadro (al arrastrar)
+	void onShot(const QImage &img);      // llega la captura
 	virtual void shotTaken() {}
 	void resizeEvent(QResizeEvent *) override;
 	void fitHeight(); // alto mínimo según el ancho (el área con scroll no respeta heightForWidth)
