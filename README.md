@@ -94,26 +94,80 @@ Siguiendo las [directrices de recursos de OBS](https://obsproject.com/forum/reso
 
 ## English
 
-A native **OBS Studio** dock (C++ / Qt) that scans every scene and source for the shader filters from my repos and for geometry filters, and gives each one controls without opening its properties. It is the plugin version of the browser dock [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock): no WebSocket or password needed, and it follows the OBS theme colours.
+A native dock for **OBS Studio** (C++ and Qt) that finds, in all your scenes and sources, the shader filters from my repos and the geometry filters, and gives you controls for each one without opening its properties. It is the plugin version of [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock): it needs no WebSocket or password, and it takes its colours from the OBS theme.
 
-**Download:** [latest release](https://github.com/hjmeneses/shader-dock/releases/latest) (built for OBS 33). Windows: with OBS closed, extract the zip into `C:\ProgramData\obs-studio\plugins`. Ubuntu: `sudo apt install ./shader-dock-<version>-x86_64-linux-gnu.deb`. macOS: install the `.pkg`. Then turn it on under **Docks → Shaders**.
+### Download and install
 
-**New shaders without reinstalling:** run `irm https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/update-manifest.ps1 | iex` in PowerShell, or `curl -fsSL https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/update-manifest.sh | sh` on macOS/Linux, then restart OBS. It downloads the latest list into the plugin's config folder (no admin rights), and the dock merges it with the bundled one.
+Download the latest [release](https://github.com/hjmeneses/shader-dock/releases/latest) (built for OBS 33):
 
-- **Effects tab.** Sequences: ▶ plays once over the filter's duration (and stops it), ⏮ / ⏭ jump to 0 or 100 %, a progress bar and a **Loop** box. Continuous effects: an on/off switch.
-- **Geometry tab.** A drag pad over a live capture of the source:
-  - **3D Effect / 3D Effect 2:** drag rotates X/Y, **Shift** rotates Z, **Ctrl** moves, the wheel zooms, arrows step 5°. X, Y, Z reset one axis; ↺ or double-click resets everything.
-  - **BFX 3D Rotation:** drag rotates X/Y (in axis mode, horizontal rotates and vertical turns the axis); the wheel scales. Overflow past the source bounds is shown, since BFX does not clip.
-  - **Perspective** (`perspective.shader`): four anchors over a perspective grid; **Shift** mirrors the neighbouring corner, drag inside or **Alt** moves everything, ⤢ toggles the filter's Expand margin.
-- **Live scene only** lists just the scene on air, including groups and nested scenes. When it has none, a card says so and **Add filter…** opens the filters of the selected source. **Show other shaders** includes *User-defined shader* filters that are not from these repos.
+- **Windows:** with OBS closed, unzip the `.zip` into `C:\ProgramData\obs-studio\plugins`.
+- **Ubuntu:** `sudo apt install ./shader-dock-<version>-x86_64-linux-gnu.deb`.
+- **macOS:** install the `.pkg`.
 
-Filters come from their own plugins: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from my repos, [Light Trace](https://github.com/hjmeneses/light-trace), [3D Effect](https://github.com/exeldro/obs-3d-effect), [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2) and the BFX 3D Rotation script that ships with OBS. The list of known shaders is `data/shaders.json`, the single source of truth of the catalog: add new shaders there. The **Catalog** workflow validates it, obs-shader-dock regenerates its `shaders.js` from it automatically, and every shader pack fails its **Catalog** check if it ships a `.shader` missing from the list (exceptions go in the pack's `.catalog-ignore`).
+Open OBS and turn on the dock in **Docks → Shaders**. If you used the browser dock, you can remove it: this one replaces it.
+
+#### Updating the shader list
+
+When a new shader comes out there is no need to reinstall the dock. In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/update-manifest.ps1 | iex
+```
+
+On macOS or Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/update-manifest.sh | sh
+```
+
+It downloads the latest list into the plugin's config folder (`plugin_config/shader-dock/shaders.json`, no admin rights needed) and the dock merges it with the bundled one when OBS opens. Restart OBS to see it.
+
+The filters it controls come from their own plugins and repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from obs-loving-spies, obs-retro-tv, obs-kr36, obs-liquid-glass and obs-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) and [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); and BFX 3D Rotation, the script that ships with OBS.
+
+### Effects tab
+
+- **Sequences** (gun barrel, blood, tunnel, flying titles, light trace…): ▶ plays the sequence once over its duration and the same button stops it; ⏮ and ⏭ take the progress to 0 or 100 %; a bar to move it by hand, and the **Loop** box.
+- **Continuous effects** (liquid glass, glitch…): a switch to turn them on and off.
+
+### Geometry tab
+
+Each filter comes with a pad you drag with the mouse over a capture of the source, as it goes on air. The capture is taken straight from OBS and updates while you drag.
+
+- **3D Effect and 3D Effect 2:** dragging rotates on X/Y; **Shift** rotates on Z; **Ctrl** moves; the wheel zooms in or out; the arrow keys rotate in 5° steps. The X, Y and Z buttons reset that axis to 0 and ↺ resets everything (double-click too). The small card in the corner shows the orientation, with a mark to tell whether it ended up facing away.
+- **BFX 3D Rotation:** dragging rotates on X/Y; in axis mode, horizontal dragging rotates and vertical dragging changes the axis angle; the wheel changes the scale. The pad shows what spills past the source bounds (marked with a dotted line), because BFX does not clip.
+- **Perspective** (`perspective.shader`, or `perspectiva.shader` in Spanish): four anchors over a perspective grid. **Shift** mirrors the neighbouring corner, dragging inside or with **Alt** moves everything, and ⤢ turns the filter's margin (Expand) on or off so the image can go past the source bounds.
+
+If you move the sliders in the filter's properties, the pad catches up.
+
+### List
+
+- Cards are grouped by source. With **Live scene only** off, the sources on air come first, marked in red; those in the preview (Studio Mode), in blue.
+- **Live scene only** shows only the scene on air, with its groups and nested scenes at any depth. If it has no filters, a card says so and its **Add filter…** button opens the filters of the selected source.
+- **Show other shaders** includes *User-defined shader* filters that are not from these repos.
+- The list refreshes by itself when filters, sources and scenes are added, removed or renamed. The dock remembers the tab and the boxes.
+- Text in Spanish and English, following OBS's language.
+
+### Adding a shader
+
+The list of known shaders is `data/shaders.json`, and it is the single source of truth of the catalog: to add a shader, add its entry here. Dock users get it with the script from [Updating the shader list](#updating-the-shader-list). Everything else catches up by itself:
+
+- The **Catalog** workflow validates the list (`node tools/check-catalog.mjs data/shaders.json`).
+- [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock) regenerates its `shaders.js` with **Catalog Sync**: daily or, if the `CATALOG_DISPATCH_TOKEN` secret exists here, right at push time.
+- Every shader pack runs the same check and fails if it has a `.shader` that is not on the list. Those that should not show up in the dock go in the pack's `.catalog-ignore`. Add the entry here first, then push the shader to the pack.
+
+Each entry has `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` or `corners`), `duration` (for sequences) and `files` and/or `kinds`.
+
+A native filter is recognized by its id (the `kinds` field); a *User-defined shader*, by its file name.
+
+### Build
+
+Like the official [OBS plugin template](https://github.com/obsproject/obs-plugintemplate), with Qt: `cmake --preset windows-x64` and `cmake --build build_x64 --config RelWithDebInfo`.
 
 ### macOS and Linux
 
 The plugin is built in CI for macOS and Ubuntu on every change. It was tried in real OBS 33 on Ubuntu 26.04 (WSL): installed from the release `.deb`, OBS loaded it and the dock downloaded the updated shader list. It still needs a try on a Mac; if something looks different there, please open an issue.
 
-On Linux, the `.deb` installs to `/usr`, where the OBS from the Ubuntu PPA (`ppa:obsproject/obs-studio`) looks for plugins. The OBS `.deb` published on GitHub installs to `/usr/local` and doesn't look in `/usr`. With that OBS, link `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` into `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` and `/usr/share/obs/obs-plugins/shader-dock` into `/usr/local/share/obs/obs-plugins/`.
+On Linux, the `.deb` installs to `/usr`, where the OBS from the Ubuntu PPA (`ppa:obsproject/obs-studio`) looks for plugins. The OBS `.deb` published on GitHub installs to `/usr/local` and does not look in `/usr`. With that OBS, link `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` into `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` and `/usr/share/obs/obs-plugins/shader-dock` into `/usr/local/share/obs/obs-plugins/`.
 
 ### Development Transparency & AI Disclosure
 
