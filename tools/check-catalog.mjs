@@ -17,7 +17,21 @@ import { join, basename } from 'node:path';
 const args = process.argv.slice(2);
 const src = args[0];
 const opt = (name) => { const i = args.indexOf(name); return i > 0 ? args[i + 1] : undefined; };
-const repo = opt('--repo');
+// Los packs se renombraron de obs-* a schnusky-* en GitHub, pero en el catálogo "repo" sigue con
+// el nombre viejo: es parte de la clave con la que el dock mezcla el catálogo incluido y el
+// descargado, y cambiarlo duplicaría las entradas en los docks ya instalados.
+// Packs were renamed from obs-* to schnusky-* on GitHub; the catalog keeps the old "repo" name
+// because the dock keys entries by it, and changing it would duplicate them in installed docks.
+const RENAMED = {
+  'schnusky-kr36': 'obs-kr36',
+  'schnusky-liquid-glass': 'obs-liquid-glass',
+  'schnusky-loving-spies': 'obs-loving-spies',
+  'schnusky-modern-tv': 'obs-modern-tv',
+  'schnusky-retro-tv': 'obs-retro-tv',
+  'schnusky-shader-dock': 'obs-shader-dock',
+};
+const repoArg = opt('--repo');
+const repo = RENAMED[repoArg] ?? repoArg;
 const dir = opt('--dir') || '.';
 if (!src) { console.error('Uso: node tools/check-catalog.mjs <shaders.json> [--repo <nombre> --dir <ruta>]'); process.exit(2); }
 

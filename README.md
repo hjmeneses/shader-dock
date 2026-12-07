@@ -2,7 +2,7 @@
 
 *A native OBS dock that finds your shader, 3D and perspective filters and gives each one play, progress and drag controls.*
 
-Dock nativo para **OBS Studio** (C++ y Qt) que encuentra en todas tus escenas y fuentes los filtros de shader de mis repos y los filtros de geometría, y te da controles para cada uno sin abrir sus propiedades. Es la versión plugin de [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock): no necesita WebSocket ni contraseña, y toma los colores del tema de OBS.
+Dock nativo para **OBS Studio** (C++ y Qt) que encuentra en todas tus escenas y fuentes los filtros de shader de mis repos y los filtros de geometría, y te da controles para cada uno sin abrir sus propiedades. Es la versión plugin de [Schnusky Shader Dock](https://github.com/hjmeneses/schnusky-shader-dock): no necesita WebSocket ni contraseña, y toma los colores del tema de OBS.
 
 *[English below](#english)*
 
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/up
 
 Baja la lista más reciente a la carpeta de configuración del plugin (`plugin_config/shader-dock/shaders.json`, sin permisos de administrador) y el dock la mezcla con la que trae instalada al abrir OBS. Reinicia OBS para verla.
 
-Los filtros que controla vienen de sus propios plugins y repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) con los shaders de obs-loving-spies, obs-retro-tv, obs-kr36, obs-liquid-glass y obs-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) y [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); y BFX 3D Rotation, el script que viene con OBS.
+Los filtros que controla vienen de sus propios plugins y repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) con los shaders de schnusky-loving-spies, schnusky-retro-tv, schnusky-kr36, schnusky-liquid-glass y schnusky-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) y [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); y BFX 3D Rotation, el script que viene con OBS.
 
 ## Pestaña Efectos
 
@@ -66,7 +66,7 @@ Si mueves los sliders en las propiedades del filtro, el pad se pone al día.
 La lista de shaders reconocidos es `data/shaders.json`, y es la fuente de verdad del catálogo: para agregar un shader, agrega aquí su entrada. Quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders). Lo demás se pone al día solo:
 
 - El workflow **Catalog** valida la lista (`node tools/check-catalog.mjs data/shaders.json`).
-- [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock) regenera su `shaders.js` con **Catalog Sync**: a diario o, si existe aquí el secreto `CATALOG_DISPATCH_TOKEN`, al momento del push.
+- [Schnusky Shader Dock](https://github.com/hjmeneses/schnusky-shader-dock) regenera su `shaders.js` con **Catalog Sync**: a diario o, si existe aquí el secreto `CATALOG_DISPATCH_TOKEN`, al momento del push.
 - Cada pack de shaders corre la misma verificación y falla si tiene un `.shader` que no está en la lista. Los que no deben salir en el dock van en `.catalog-ignore` del pack. Agrega primero la entrada aquí y después sube el shader al pack.
 
 Cada entrada lleva `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` o `corners`), `duration` (para secuencias) y `files` y/o `kinds`.
@@ -94,7 +94,7 @@ Siguiendo las [directrices de recursos de OBS](https://obsproject.com/forum/reso
 
 ## English
 
-A native dock for **OBS Studio** (C++ and Qt) that finds, in all your scenes and sources, the shader filters from my repos and the geometry filters, and gives you controls for each one without opening its properties. It is the plugin version of [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock): it needs no WebSocket or password, and it takes its colours from the OBS theme.
+A native dock for **OBS Studio** (C++ and Qt) that finds, in all your scenes and sources, the shader filters from my repos and the geometry filters, and gives you controls for each one without opening its properties. It is the plugin version of [Schnusky Shader Dock](https://github.com/hjmeneses/schnusky-shader-dock): it needs no WebSocket or password, and it takes its colours from the OBS theme.
 
 ### Download and install
 
@@ -122,7 +122,7 @@ curl -fsSL https://raw.githubusercontent.com/hjmeneses/shader-dock/main/tools/up
 
 It downloads the latest list into the plugin's config folder (`plugin_config/shader-dock/shaders.json`, no admin rights needed) and the dock merges it with the bundled one when OBS opens. Restart OBS to see it.
 
-The filters it controls come from their own plugins and repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from obs-loving-spies, obs-retro-tv, obs-kr36, obs-liquid-glass and obs-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) and [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); and BFX 3D Rotation, the script that ships with OBS.
+The filters it controls come from their own plugins and repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from schnusky-loving-spies, schnusky-retro-tv, schnusky-kr36, schnusky-liquid-glass and schnusky-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) and [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); and BFX 3D Rotation, the script that ships with OBS.
 
 ### Effects tab
 
@@ -152,7 +152,7 @@ If you move the sliders in the filter's properties, the pad catches up.
 The list of known shaders is `data/shaders.json`, and it is the single source of truth of the catalog: to add a shader, add its entry here. Dock users get it with the script from [Updating the shader list](#updating-the-shader-list). Everything else catches up by itself:
 
 - The **Catalog** workflow validates the list (`node tools/check-catalog.mjs data/shaders.json`).
-- [obs-shader-dock](https://github.com/hjmeneses/obs-shader-dock) regenerates its `shaders.js` with **Catalog Sync**: daily or, if the `CATALOG_DISPATCH_TOKEN` secret exists here, right at push time.
+- [Schnusky Shader Dock](https://github.com/hjmeneses/schnusky-shader-dock) regenerates its `shaders.js` with **Catalog Sync**: daily or, if the `CATALOG_DISPATCH_TOKEN` secret exists here, right at push time.
 - Every shader pack runs the same check and fails if it has a `.shader` that is not on the list. Those that should not show up in the dock go in the pack's `.catalog-ignore`. Add the entry here first, then push the shader to the pack.
 
 Each entry has `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` or `corners`), `duration` (for sequences) and `files` and/or `kinds`.
