@@ -25,10 +25,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 namespace notch {
 
 const std::array<const char *, COUNT> NAMES = {"Oculto", "Reposo", "Actividad", "HUD", "Aviso", "Abierto", "Buscar"};
-const std::array<const char *, COUNT> HOTKEYS = {"notch_oculto", "notch_reposo", "notch_actividad",
-						 "notch_hud",    "notch_aviso",  "notch_abierto", "notch_buscar"};
-const std::array<const char *, COUNT> LOCALE = {"NotchHidden", "NotchRest",  "NotchActivity",
-						"NotchHud",    "NotchAlert", "NotchOpen",  "NotchSearch"};
+const std::array<const char *, COUNT> HOTKEYS = {"notch_oculto", "notch_reposo",  "notch_actividad", "notch_hud",
+						 "notch_aviso",  "notch_abierto", "notch_buscar"};
+const std::array<const char *, COUNT> LOCALE = {"NotchHidden", "NotchRest", "NotchActivity", "NotchHud",
+						"NotchAlert",  "NotchOpen", "NotchSearch"};
 
 namespace {
 
