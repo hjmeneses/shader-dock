@@ -661,6 +661,7 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		auto *style = new QComboBox();
 		style->addItem(T("NotchStyleNotch"));
 		style->addItem(T("NotchStyleIsland"));
+		style->addItem(T("NotchStyleIphone"));
 		style->setCurrentIndex(cfg.style);
 		auto *scale = new QDoubleSpinBox();
 		scale->setRange(0.5, 4.0);

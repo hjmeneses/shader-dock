@@ -28,17 +28,17 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace notch {
 
-enum State { Hidden, Rest, Activity, Hud, Alert, Open, COUNT };
+enum State { Hidden, Rest, Activity, Hud, Alert, Open, Search, COUNT };
 
 // Nombres fijos: los usan las fuentes de contenido ("Notch: Reposo"…) y los atajos (notch_reposo…)
-extern const std::array<const char *, COUNT> NAMES;   // Oculto, Reposo, Actividad, HUD, Aviso, Abierto
+extern const std::array<const char *, COUNT> NAMES;   // Oculto, Reposo, Actividad, HUD, Aviso, Abierto, Buscar
 extern const std::array<const char *, COUNT> HOTKEYS; // notch_oculto…
 extern const std::array<const char *, COUNT> LOCALE;  // NotchHidden…
 constexpr const char *CONTENT_PREFIX = "Notch: ";
 
 // Ajustes del dock que se guardan en el propio filtro (no son uniforms del shader)
 struct Config {
-	int style = 0;      // 0 notch pegado arriba, 1 isla
+	int style = 0;      // 0 notch pegado arriba, 1 isla, 2 isla con medidas de iPhone
 	double scale = 1.5; // píxeles por punto
 	double bar = 30.0;  // alto de la barra en puntos
 	double hudSecs = 1.5;

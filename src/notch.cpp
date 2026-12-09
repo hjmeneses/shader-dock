@@ -24,11 +24,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace notch {
 
-const std::array<const char *, COUNT> NAMES = {"Oculto", "Reposo", "Actividad", "HUD", "Aviso", "Abierto"};
+const std::array<const char *, COUNT> NAMES = {"Oculto", "Reposo", "Actividad", "HUD", "Aviso", "Abierto", "Buscar"};
 const std::array<const char *, COUNT> HOTKEYS = {"notch_oculto", "notch_reposo", "notch_actividad",
-						 "notch_hud",    "notch_aviso",  "notch_abierto"};
+						 "notch_hud",    "notch_aviso",  "notch_abierto", "notch_buscar"};
 const std::array<const char *, COUNT> LOCALE = {"NotchHidden", "NotchRest",  "NotchActivity",
-						"NotchHud",    "NotchAlert", "NotchOpen"};
+						"NotchHud",    "NotchAlert", "NotchOpen",  "NotchSearch"};
 
 namespace {
 
@@ -44,7 +44,7 @@ const char *K_REDUCE = "sd_notch_reduce_motion";
 
 bool big(State s)
 {
-	return s == Alert || s == Open;
+	return s == Alert || s == Open || s == Search;
 }
 
 bool temporary(State s)
@@ -72,8 +72,30 @@ Shape shape_of(State s, const Config &c)
 			return {220, bar, 6, 9, 0};
 		case Alert:
 			return {344, bar + 50, 12, 20, 0};
+		case Search:
+			return {460, bar + 44, 14, 22, 0};
 		default:
 			return {338, bar + 106, 19, 24, 0};
+		}
+	}
+	if (c.style == 2) {
+		// iPhone: la isla en reposo mide 126 x 37 pt a 11 pt del borde; las expandidas llegan a
+		// 370 pt de ancho, como la búsqueda de iOS 26. Aquí la barra no cuenta: no hay barra de menús.
+		switch (s) {
+		case Hidden:
+			return {100, 30, 0, 15, 14.5};
+		case Rest:
+			return {126, 37, 0, 18.5, 11};
+		case Activity:
+			return {154, 37, 0, 18.5, 11};
+		case Hud:
+			return {200, 37, 0, 18.5, 11};
+		case Alert:
+			return {370, 84, 0, 36, 11};
+		case Search:
+			return {370, 89, 0, 44.5, 11};
+		default:
+			return {370, 168, 0, 44, 11};
 		}
 	}
 	const double top = std::max((bar - 22.0) / 2.0, 0.0);
@@ -88,6 +110,8 @@ Shape shape_of(State s, const Config &c)
 		return {176, 22, 0, 11, top};
 	case Alert:
 		return {320, 54, 0, 20, top};
+	case Search:
+		return {420, 44, 0, 22, top};
 	default:
 		return {300, 134, 0, 24, top};
 	}
@@ -112,7 +136,7 @@ Config Config::read(obs_source_t *filter)
 	if (obs_data_has_user_value(s, K_ALERT))
 		c.alertSecs = obs_data_get_double(s, K_ALERT);
 	c.reduceMotion = obs_data_get_bool(s, K_REDUCE);
-	c.style = std::clamp(c.style, 0, 1);
+	c.style = std::clamp(c.style, 0, 2);
 	c.scale = std::clamp(c.scale, 0.5, 4.0);
 	c.bar = std::clamp(c.bar, 16.0, 60.0);
 	return c;
@@ -276,6 +300,12 @@ void Driver::write(obs_source_t *filter) const
 	obs_data_set_double(d, "radius_bottom", std::max(rBottom.x, 0.0));
 	obs_data_set_double(d, "notch_top", std::max(top.x, 0.0));
 	obs_data_set_double(d, "notch_alpha", std::clamp(alpha.x, 0.0, 1.0));
+	// La cámara solo existe en la isla de iPhone: mide lo que la isla en reposo y no se anima
+	const Shape cam = shape_of(Rest, cfg);
+	const bool phone = cfg.style == 2;
+	obs_data_set_double(d, "cam_w", phone ? cam.w * cfg.scale : 0.0);
+	obs_data_set_double(d, "cam_h", phone ? cam.h * cfg.scale : 0.0);
+	obs_data_set_double(d, "cam_top", phone ? cam.top * cfg.scale : 0.0);
 	obs_source_update(filter, d);
 }
 
