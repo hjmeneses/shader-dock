@@ -84,6 +84,10 @@ QFrame#sdFilter[off="true"] QLabel#sdDetail { color: %6; }
 QToolButton#sdCtl { background: %3; border: 1px solid %4; border-radius: 6px; padding: 0; }
 QToolButton#sdCtl:hover { border-color: %7; }
 QToolButton#sdCtl[playing="true"] { background: %7; border-color: %7; }
+QToolButton#sdState { background: %3; color: %5; border: 1px solid %4; border-radius: 6px; padding: 3px 6px; font-size: 11px; }
+QToolButton#sdState:hover { border-color: %7; }
+QToolButton#sdState[playing="true"] { background: %7; border-color: %7; color: white; font-weight: 600; }
+QLabel#sdNotchLbl { color: %6; font-size: 11px; }
 QLabel#sdPct { color: %6; font-size: 11px; }
 QCheckBox#sdLoop { color: %6; font-size: 11px; }
 

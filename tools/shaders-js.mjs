@@ -27,6 +27,8 @@ const HEADER = `// GENERADO desde shader-dock/data/shaders.json con tools/shader
 //               has Progress and Loop: the dock shows Play / Start / End and a progress bar
 //   continuous  corre solo: el dock da encender / apagar  ·  runs on its own: on / off switch
 //   stinger     transición: el dock no lo muestra  ·  transition: not listed
+//   notch       notch / isla con estados y resortes: el dock da los estados y los atajos
+//               notch / island with states and springs: the dock gives the states and hotkeys
 //   corners     esquinas tl/tr/br/bl: el dock da un pad con anclas para arrastrar
 //               tl/tr/br/bl corners: the dock shows a pad with draggable anchors
 //

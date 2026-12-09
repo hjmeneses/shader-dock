@@ -32,7 +32,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <plugin-support.h>
 
 #include <QCheckBox>
+#include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -77,6 +80,11 @@ void repolish(QWidget *w)
 		c->style()->unpolish(c);
 		c->style()->polish(c);
 	}
+}
+
+const char *hotkey_name(int i)
+{
+	return i < notch::COUNT ? notch::HOTKEYS[i] : "notch_toggle";
 }
 
 const char *const STRUCTURE_SIGNALS[] = {"source_create", "source_remove", "source_rename", "source_filter_add",
@@ -127,6 +135,8 @@ ShaderDock::ShaderDock(QWidget *parent) : QWidget(parent)
 	root->addWidget(scroll, 1);
 
 	applyStyle();
+	clock.start();
+	registerHotkeys();
 	loadConfig();
 	for (TabButton *t : {tabFx, tabGeo})
 		connect(t, &TabButton::toggled, this, [this](bool on) {
@@ -172,6 +182,9 @@ ShaderDock::~ShaderDock()
 		signal_handler_disconnect(sh, s, onStructure, this);
 	signal_handler_disconnect(sh, "source_update", onSourceUpdate, this);
 	obs_frontend_remove_event_callback(frontendEvent, this);
+	for (obs_hotkey_id id : hotkeys)
+		if (id != OBS_INVALID_HOTKEY_ID)
+			obs_hotkey_unregister(id);
 	clearCatalog();
 }
 
@@ -221,8 +234,11 @@ void ShaderDock::frontendEvent(enum obs_frontend_event event, void *data)
 	case OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP:
 	case OBS_FRONTEND_EVENT_EXIT:
 		// Hay que soltar las referencias antes de que OBS libere la colección
+		if (event == OBS_FRONTEND_EVENT_EXIT)
+			d->saveConfig(); // guarda los atajos del notch
 		d->refreshTimer.stop();
 		d->stopAll();
+		d->notches.clear();
 		d->clearCatalog();
 		d->render();
 		break;
@@ -261,11 +277,10 @@ void ShaderDock::refresh()
 	for (const auto &it : cat.items)
 		sourceSignals.emplace_back(obs_source_get_signal_handler(it.filter), "enable", onFilterSignal, this);
 
-	// Animaciones de filtros que ya no existen
+	// Animaciones de filtros que ya no existen (el reloj se detiene solo en el siguiente paso)
 	for (auto a = anims.begin(); a != anims.end();)
 		a = find(a->first) ? std::next(a) : anims.erase(a);
-	if (anims.empty())
-		animTimer.stop();
+	syncNotches();
 	// Las que siguen: el filtro sigue en Progreso animado, no en lo que se leyó
 	for (auto &a : anims)
 		if (FilterItem *it = find(a.first))
@@ -619,6 +634,71 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		});
 	}
 
+	if (it.type == FilterType::Notch) {
+		// Estados: un botón por estado (el actual resaltado)
+		auto *grid = new QGridLayout();
+		grid->setSpacing(4);
+		for (int i = 0; i < notch::COUNT; i++) {
+			auto *b = new QToolButton();
+			b->setObjectName("sdState");
+			b->setText(T(notch::LOCALE[i]));
+			b->setToolTip(T("NotchStateTip")
+					      .arg(notch::CONTENT_PREFIX + QString(notch::NAMES[i]))
+					      .arg(notch::HOTKEYS[i]));
+			b->setCursor(Qt::PointingHandCursor);
+			b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+			grid->addWidget(b, i / 3, i % 3);
+			row.states[i] = b;
+			connect(b, &QToolButton::clicked, this, [this, key, i] { notchGo(key, i); });
+		}
+		v->addLayout(grid);
+
+		// Estilo, escala y alto de la barra: se guardan en el filtro
+		auto n = notches.find(key);
+		const notch::Config cfg = n != notches.end() ? n->second.config() : notch::Config::read(it.filter);
+		auto *opts = new QHBoxLayout();
+		opts->setSpacing(6);
+		auto *style = new QComboBox();
+		style->addItem(T("NotchStyleNotch"));
+		style->addItem(T("NotchStyleIsland"));
+		style->setCurrentIndex(cfg.style);
+		auto *scale = new QDoubleSpinBox();
+		scale->setRange(0.5, 4.0);
+		scale->setSingleStep(0.05);
+		scale->setDecimals(2);
+		scale->setValue(cfg.scale);
+		scale->setToolTip(T("NotchScaleTip"));
+		auto *bar = new QDoubleSpinBox();
+		bar->setRange(16.0, 60.0);
+		bar->setSingleStep(0.5);
+		bar->setDecimals(1);
+		bar->setValue(cfg.bar);
+		bar->setToolTip(T("NotchBarTip"));
+		opts->addWidget(style, 1);
+		opts->addWidget(named(T("NotchScale"), "sdNotchLbl"));
+		opts->addWidget(scale);
+		opts->addWidget(named(T("NotchBar"), "sdNotchLbl"));
+		opts->addWidget(bar);
+		v->addLayout(opts);
+
+		auto change = [this, key, style, scale, bar] {
+			auto d = notches.find(key);
+			FilterItem *i = find(key);
+			if (d == notches.end() || !i)
+				return;
+			notch::Config c = d->second.config();
+			c.style = style->currentIndex();
+			c.scale = scale->value();
+			c.bar = bar->value();
+			c.write(i->filter);
+			d->second.setConfig(c);
+			startTimer();
+		};
+		connect(style, QOverload<int>::of(&QComboBox::currentIndexChanged), this, change);
+		connect(scale, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, change);
+		connect(bar, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, change);
+	}
+
 	if (it.type == FilterType::Effect3D || it.type == FilterType::BfxRotation) {
 		auto kind = it.type == FilterType::Effect3D ? RotationPad::Kind::Effect3D : RotationPad::Kind::Bfx;
 		row.pad = new RotationPad(kind, it.source, it.filter);
@@ -630,6 +710,7 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 
 	rows[key] = row;
 	showRow(it);
+	showNotch(key);
 	if (anims.count(key))
 		setPlaying(key, true);
 	return box;
@@ -713,8 +794,7 @@ void ShaderDock::play(FilterItem &it)
 	apply(it, 0.0, 0);
 	showRow(it);
 	setPlaying(it.key, true);
-	if (!animTimer.isActive())
-		animTimer.start();
+	startTimer();
 }
 
 void ShaderDock::animate()
@@ -737,16 +817,125 @@ void ShaderDock::animate()
 			++a;
 		}
 	}
-	if (anims.empty())
+
+	// Notch: resortes y estados temporales (HUD y Aviso regresan solos)
+	const double t = now();
+	const double dt = t - lastTick;
+	lastTick = t;
+	bool notchBusy = false;
+	for (auto &[key, drv] : notches) {
+		if (!drv.active())
+			continue;
+		FilterItem *it = find(key);
+		if (!it)
+			continue;
+		const notch::State before = drv.state();
+		drv.tick(it->filter, it->source, t, dt);
+		if (drv.state() != before)
+			showNotch(key);
+		notchBusy |= drv.active();
+	}
+
+	if (anims.empty() && !notchBusy)
 		animTimer.stop();
+}
+
+void ShaderDock::startTimer()
+{
+	if (animTimer.isActive())
+		return;
+	lastTick = now();
+	animTimer.start();
+}
+
+/* ------------------------------------------------------------------ notch */
+
+// Un conductor por filtro de notch; los que ya existían siguen en su estado tras refrescar
+void ShaderDock::syncNotches()
+{
+	for (auto n = notches.begin(); n != notches.end();) {
+		FilterItem *it = find(n->first);
+		n = it && it->type == FilterType::Notch ? std::next(n) : notches.erase(n);
+	}
+	for (auto &it : cat.items)
+		if (it.type == FilterType::Notch && !notches.count(it.key))
+			notches[it.key].init(it.filter, it.source, notch::Config::read(it.filter));
+}
+
+void ShaderDock::notchGo(const std::string &key, int which)
+{
+	auto n = notches.find(key);
+	if (n == notches.end())
+		return;
+	if (which >= notch::COUNT)
+		n->second.toggleOpen(now());
+	else
+		n->second.go((notch::State)which, now());
+	showNotch(key);
+	startTimer();
+}
+
+// Los atajos mueven todos los notch de la colección (normalmente hay uno)
+void ShaderDock::notchAll(int which)
+{
+	std::vector<std::string> keys;
+	for (const auto &n : notches)
+		keys.push_back(n.first);
+	for (const auto &k : keys)
+		notchGo(k, which);
+}
+
+void ShaderDock::showNotch(const std::string &key)
+{
+	auto r = rows.find(key);
+	auto n = notches.find(key);
+	if (r == rows.end() || n == notches.end())
+		return;
+	for (int i = 0; i < notch::COUNT; i++) {
+		QToolButton *b = r->second.states[i];
+		if (!b)
+			continue;
+		const bool on = n->second.state() == i;
+		if (b->property("playing").toBool() != on) {
+			b->setProperty("playing", on);
+			repolish(b);
+		}
+	}
+}
+
+// Mismos nombres que tenía notch.lua: StreamerBot y otros clientes del WebSocket siguen usando
+// TriggerHotkeyByName con notch_aviso, notch_toggle…
+void ShaderDock::registerHotkeys()
+{
+	for (int i = 0; i <= notch::COUNT; i++) {
+		QString what = i < notch::COUNT ? T(notch::LOCALE[i]) : T("NotchToggle");
+		QByteArray desc = T("NotchHotkey").arg(what).toUtf8();
+		hotkeys[i] = obs_hotkey_register_frontend(hotkey_name(i), desc.constData(), onHotkey, this);
+	}
+}
+
+void ShaderDock::onHotkey(void *data, obs_hotkey_id id, obs_hotkey_t *, bool pressed)
+{
+	if (!pressed)
+		return;
+	auto *d = static_cast<ShaderDock *>(data);
+	// Llega en el hilo de atajos: se pasa al de Qt
+	QMetaObject::invokeMethod(
+		d,
+		[d, id] {
+			if (!d->alive)
+				return;
+			for (int i = 0; i <= notch::COUNT; i++)
+				if (d->hotkeys[i] == id)
+					d->notchAll(i);
+		},
+		Qt::QueuedConnection);
 }
 
 void ShaderDock::stop(const std::string &key)
 {
 	if (anims.erase(key))
 		setPlaying(key, false);
-	if (anims.empty())
-		animTimer.stop();
 }
 
 void ShaderDock::stopAll()
@@ -789,6 +978,15 @@ void ShaderDock::loadConfig()
 	(obs_data_get_int(d, "tab") == 1 ? tabGeo : tabFx)->setChecked(true);
 	showOthers->setChecked(obs_data_get_bool(d, "show_others"));
 	liveOnly->setChecked(obs_data_get_bool(d, "live_only"));
+
+	// Teclas asignadas a los atajos del notch (OBS no guarda las de un dock)
+	OBSDataAutoRelease hk = obs_data_get_obj(d, "hotkeys");
+	if (hk)
+		for (int i = 0; i <= notch::COUNT; i++) {
+			OBSDataArrayAutoRelease a = obs_data_get_array(hk, hotkey_name(i));
+			if (a)
+				obs_hotkey_load(hotkeys[i], a);
+		}
 }
 
 void ShaderDock::saveConfig()
@@ -801,6 +999,12 @@ void ShaderDock::saveConfig()
 		obs_data_set_int(d, "tab", geoTab() ? 1 : 0);
 		obs_data_set_bool(d, "show_others", showOthers->isChecked());
 		obs_data_set_bool(d, "live_only", liveOnly->isChecked());
+		OBSDataAutoRelease hk = obs_data_create();
+		for (int i = 0; i <= notch::COUNT; i++) {
+			OBSDataArrayAutoRelease a = obs_hotkey_save(hotkeys[i]);
+			obs_data_set_array(hk, hotkey_name(i), a);
+		}
+		obs_data_set_obj(d, "hotkeys", hk);
 		obs_data_save_json_safe(d, path, "tmp", "bak");
 	}
 	bfree(dir);

@@ -90,6 +90,7 @@ void add_filters(Catalog &cat, obs_source_t *parent)
 				if (entry)
 					it.type = entry->type == "sequence"  ? FilterType::Sequence
 						  : entry->type == "corners" ? FilterType::Corners
+						  : entry->type == "notch"   ? FilterType::Notch
 									     : FilterType::Continuous;
 				else
 					it.type = has_value(s, "progress") ? FilterType::Sequence

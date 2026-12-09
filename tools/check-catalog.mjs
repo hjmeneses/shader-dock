@@ -43,7 +43,7 @@ try { list = JSON.parse(readFileSync(src, 'utf8')); } catch (e) { console.error(
 if (!Array.isArray(list)) { console.error(`${src} debe ser una lista JSON`); process.exit(2); }
 
 // 1. Estructura del catálogo / catalog structure
-const TYPES = new Set(['sequence', 'continuous', 'stinger', 'corners']);
+const TYPES = new Set(['sequence', 'continuous', 'stinger', 'corners', 'notch']);
 const KEYS = new Set(['repo', 'label', 'label_en', 'type', 'duration', 'files', 'kinds']);
 const isStrList = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string' && x);
 const owner = new Map(); // archivo → repo

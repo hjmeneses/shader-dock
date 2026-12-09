@@ -1,0 +1,90 @@
+/*
+Shader Dock
+Copyright (C) 2026 hjmeneses
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>
+*/
+
+// Notch / isla (schnusky-notch): el dock lleva el estado y anima la forma con resortes, porque un
+// shader de obs-shaderfilter no guarda nada entre cuadros. Cada cuadro escribe ancho, alto, radios,
+// margen y opacidad en los uniforms de notch.shader.
+
+#pragma once
+
+#include <obs.hpp>
+
+#include <array>
+
+namespace notch {
+
+enum State { Hidden, Rest, Activity, Hud, Alert, Open, COUNT };
+
+// Nombres fijos: los usan las fuentes de contenido ("Notch: Reposo"…) y los atajos (notch_reposo…)
+extern const std::array<const char *, COUNT> NAMES;   // Oculto, Reposo, Actividad, HUD, Aviso, Abierto
+extern const std::array<const char *, COUNT> HOTKEYS; // notch_oculto…
+extern const std::array<const char *, COUNT> LOCALE;  // NotchHidden…
+constexpr const char *CONTENT_PREFIX = "Notch: ";
+
+// Ajustes del dock que se guardan en el propio filtro (no son uniforms del shader)
+struct Config {
+	int style = 0;      // 0 notch pegado arriba, 1 isla
+	double scale = 1.5; // píxeles por punto
+	double bar = 30.0;  // alto de la barra en puntos
+	double hudSecs = 1.5;
+	double alertSecs = 4.0;
+	bool reduceMotion = false;
+	static Config read(obs_source_t *filter);
+	void write(obs_source_t *filter) const;
+};
+
+// Resorte crítico o subamortiguado, resuelto en forma cerrada: el resultado no depende del tamaño
+// del paso, así que un cuadro lento no lo vuelve inestable.
+struct Spring {
+	double x = 0.0, v = 0.0, target = 0.0;
+	// response: periodo sin amortiguar (s); damping: 1 = sin rebote. true mientras se mueve.
+	bool advance(double dt, double response, double damping, double eps);
+	void snap() { x = target, v = 0.0; }
+};
+
+class Driver {
+public:
+	State state() const { return current; }
+	bool active() const { return moving || until > 0.0 || contentAt >= 0.0; }
+
+	// Primera vez: se coloca en Reposo sin animar
+	void init(obs_source_t *filter, obs_source_t *parent, const Config &cfg);
+	void go(State s, double now);
+	void toggleOpen(double now);
+	void setConfig(const Config &cfg);
+	const Config &config() const { return cfg; }
+	// Un paso de animación; escribe el filtro si algo cambió
+	void tick(obs_source_t *filter, obs_source_t *parent, double now, double dt);
+
+private:
+	enum Motion { Small, Opening, Closing };
+	Config cfg;
+	State current = Rest, base = Rest;
+	Motion motion = Small;
+	double until = 0.0;      // fin de un estado temporal (HUD, Aviso)
+	double contentAt = -1.0; // cuándo se muestra el contenido del estado nuevo
+	bool contentPending = false;
+	bool moving = false, dirty = true;
+	Spring w, h, rTop, rBottom, top, alpha;
+
+	void retarget();
+	void write(obs_source_t *filter) const;
+	void showContent(obs_source_t *parent, int which) const; // -1: ninguno
+};
+
+} // namespace notch

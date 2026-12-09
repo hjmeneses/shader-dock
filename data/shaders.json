@@ -251,5 +251,14 @@
       "perspectiva.shader",
       "perspective.shader"
     ]
+  },
+  {
+    "repo": "schnusky-notch",
+    "label": "Notch / isla",
+    "label_en": "Notch / island",
+    "type": "notch",
+    "files": [
+      "notch.shader"
+    ]
   }
 ]

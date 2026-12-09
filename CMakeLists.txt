@@ -57,6 +57,8 @@ target_sources(
     src/widgets.hpp
     src/pads.cpp
     src/pads.hpp
+    src/notch.cpp
+    src/notch.hpp
 )
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})

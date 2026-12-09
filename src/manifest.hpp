@@ -29,7 +29,7 @@ struct ManifestEntry {
 	std::string repo;
 	std::string label;
 	std::string label_en;
-	std::string type; // sequence, continuous, stinger, corners
+	std::string type; // sequence, continuous, stinger, corners, notch
 	double duration = 0.0;
 	std::vector<std::string> files; // nombres de archivo .shader, en minúsculas
 	std::vector<std::string> kinds; // tipos de filtro nativos (plugins)

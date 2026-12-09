@@ -26,6 +26,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QTimer>
 #include <QWidget>
 
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -33,6 +34,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "catalog.hpp"
 #include "widgets.hpp"
 #include "pads.hpp"
+#include "notch.hpp"
 
 class QCheckBox;
 class QFrame;
@@ -65,6 +67,7 @@ private:
 		QPointer<QLabel> pct;
 		QPointer<QCheckBox> loop;
 		QPointer<PadBase> pad;
+		std::array<QPointer<QToolButton>, notch::COUNT> states;
 	};
 	struct Anim {
 		QElapsedTimer clock;
@@ -86,7 +89,11 @@ private:
 	std::map<std::string, Anim> anims;
 	QTimer animTimer;
 	QTimer refreshTimer;
-	std::vector<OBSSignal> sourceSignals; // de las fuentes del catálogo (se rehacen con él)
+	std::vector<OBSSignal> sourceSignals;         // de las fuentes del catálogo (se rehacen con él)
+	std::map<std::string, notch::Driver> notches; // por filtro; sobreviven a los refrescos del catálogo
+	QElapsedTimer clock;                          // segundos del dock para resortes y estados temporales
+	double lastTick = 0.0;
+	std::array<obs_hotkey_id, notch::COUNT + 1> hotkeys; // un atajo por estado y abrir/cerrar
 	std::string program, preview;
 
 	QFrame *buildFilter(FilterItem &it);
@@ -104,6 +111,16 @@ private:
 	void jump(FilterItem &it, double p);
 	void setLoop(FilterItem &it, bool on);
 	void animate();
+	void startTimer();
+
+	// Notch
+	double now() const { return clock.elapsed() / 1000.0; }
+	void syncNotches();
+	void notchGo(const std::string &key, int which); // which = notch::COUNT: abrir/cerrar
+	void notchAll(int which);
+	void showNotch(const std::string &key);
+	void registerHotkeys();
+	static void onHotkey(void *data, obs_hotkey_id id, obs_hotkey_t *hotkey, bool pressed);
 
 	void updateLive();
 	void applyStyle();

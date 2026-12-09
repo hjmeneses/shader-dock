@@ -30,7 +30,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "manifest.hpp"
 
-enum class FilterType { Sequence, Continuous, Corners, Effect3D, BfxRotation };
+enum class FilterType { Sequence, Continuous, Corners, Effect3D, BfxRotation, Notch };
 
 struct FilterItem {
 	std::string key; // fuente + filtro
