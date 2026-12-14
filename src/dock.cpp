@@ -276,8 +276,13 @@ void ShaderDock::refresh()
 	}
 	for (const auto &p : cat.parents)
 		sourceSignals.emplace_back(obs_source_get_signal_handler(p), "reorder_filters", onStructure, this);
-	for (const auto &it : cat.items)
-		sourceSignals.emplace_back(obs_source_get_signal_handler(it.filter), "enable", onFilterSignal, this);
+	// Los filtros son fuentes privadas: su "source_update" no llega a la señal global, así que los cambios
+	// hechos fuera del dock (propiedades de OBS, websocket) se escuchan en la señal "update" de cada filtro
+	for (const auto &it : cat.items) {
+		signal_handler_t *fsh = obs_source_get_signal_handler(it.filter);
+		sourceSignals.emplace_back(fsh, "enable", onFilterSignal, this);
+		sourceSignals.emplace_back(fsh, "update", onFilterSignal, this);
+	}
 
 	// Animaciones de filtros que ya no existen (el reloj se detiene solo en el siguiente paso)
 	for (auto a = anims.begin(); a != anims.end();)
@@ -330,10 +335,51 @@ void ShaderDock::filterChanged(quintptr filter)
 			it.auto_play = false;
 		}
 		showRow(it);
+		syncNotch(it);
 		// Si los sliders de OBS cambian la geometría, el pad se pone al día (salvo mientras se arrastra)
 		auto r = rows.find(it.key);
 		if (r != rows.end() && r->second.pad && !r->second.pad->dragging())
 			r->second.pad->reload();
+	}
+}
+
+// Ajustes del notch cambiados fuera del dock (propiedades de OBS, websocket): el driver y los controles
+// se ponen al día. Los cambios del propio dock llegan aquí ya iguales y no hacen nada.
+void ShaderDock::syncNotch(const FilterItem &it)
+{
+	if (it.type != FilterType::Notch)
+		return;
+	auto n = notches.find(it.key);
+	if (n == notches.end())
+		return;
+	const notch::Config c = notch::Config::read(it.filter);
+	const notch::Config &cur = n->second.config();
+	if (c.style == cur.style && c.scale == cur.scale && c.bar == cur.bar && c.obsClock == cur.obsClock &&
+	    c.hudSecs == cur.hudSecs && c.alertSecs == cur.alertSecs && c.reduceMotion == cur.reduceMotion)
+		return;
+	n->second.setConfig(c);
+	startTimer();
+	wakeObsClock();
+
+	auto r = rows.find(it.key);
+	if (r == rows.end())
+		return;
+	Row &row = r->second;
+	if (row.notchStyle) {
+		QSignalBlocker b(row.notchStyle);
+		row.notchStyle->setCurrentIndex(c.style);
+	}
+	if (row.notchScale) {
+		QSignalBlocker b(row.notchScale);
+		row.notchScale->setValue(c.scale);
+	}
+	if (row.notchBar) {
+		QSignalBlocker b(row.notchBar);
+		row.notchBar->setValue(c.bar);
+	}
+	if (row.notchClock) {
+		QSignalBlocker b(row.notchClock);
+		row.notchClock->setChecked(c.obsClock);
 	}
 }
 
@@ -688,6 +734,10 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		obsClock->setToolTip(T("NotchObsClockTip"));
 		obsClock->setChecked(cfg.obsClock);
 		v->addWidget(obsClock);
+		row.notchStyle = style;
+		row.notchScale = scale;
+		row.notchBar = bar;
+		row.notchClock = obsClock;
 
 		auto change = [this, key, style, scale, bar, obsClock] {
 			auto d = notches.find(key);

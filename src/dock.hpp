@@ -39,6 +39,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include "notch.hpp"
 
 class QCheckBox;
+class QComboBox;
+class QDoubleSpinBox;
 class QFrame;
 class QLabel;
 class QScrollArea;
@@ -70,6 +72,10 @@ private:
 		QPointer<QCheckBox> loop;
 		QPointer<PadBase> pad;
 		std::array<QPointer<QToolButton>, notch::COUNT> states;
+		// Notch options, kept to follow changes made outside the dock (OBS properties, websocket)
+		QPointer<QComboBox> notchStyle;
+		QPointer<QDoubleSpinBox> notchScale, notchBar;
+		QPointer<QCheckBox> notchClock;
 	};
 	struct Anim {
 		QElapsedTimer clock;
@@ -103,6 +109,7 @@ private:
 	static void onObsTick(void *data, float seconds);
 	void obsStep();
 	void wakeObsClock();
+	void syncNotch(const FilterItem &it);
 	std::array<obs_hotkey_id, notch::COUNT + 1> hotkeys; // un atajo por estado y abrir/cerrar
 	std::string program, preview;
 
