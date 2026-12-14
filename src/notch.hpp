@@ -44,15 +44,20 @@ struct Config {
 	double hudSecs = 1.5;
 	double alertSecs = 4.0;
 	bool reduceMotion = false;
+	// false: los resortes avanzan con el QTimer del dock (~60 pasos/s, como siempre); true: un paso por
+	// cuadro de OBS con los segundos de ese cuadro, así cada cuadro dibujado tiene su propio paso
+	bool obsClock = false;
 	static Config read(obs_source_t *filter);
 	void write(obs_source_t *filter) const;
 };
 
-// Resorte crítico o subamortiguado, resuelto en forma cerrada: el resultado no depende del tamaño
-// del paso, así que un cuadro lento no lo vuelve inestable.
+// Resorte subamortiguado, crítico o sobreamortiguado, resuelto en forma cerrada: el resultado no
+// depende del tamaño del paso, así que un cuadro lento no lo vuelve inestable. Cambiar el destino a
+// medio camino sigue desde la posición y la velocidad que lleva.
 struct Spring {
 	double x = 0.0, v = 0.0, target = 0.0;
-	// response: periodo sin amortiguar (s); damping: 1 = sin rebote. true mientras se mueve.
+	// response: periodo sin amortiguar (s); damping: 1 = sin rebote, > 1 más lento sin rebote.
+	// true mientras se mueve.
 	bool advance(double dt, double response, double damping, double eps);
 	void snap() { x = target, v = 0.0; }
 };

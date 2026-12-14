@@ -27,6 +27,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QWidget>
 
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -93,6 +95,14 @@ private:
 	std::map<std::string, notch::Driver> notches; // por filtro; sobreviven a los refrescos del catálogo
 	QElapsedTimer clock;                          // segundos del dock para resortes y estados temporales
 	double lastTick = 0.0;
+	// Reloj de OBS para los notch que lo usan: el tick de OBS (hilo de video) suma sus segundos y pide
+	// un paso al hilo de Qt; los resortes solo se tocan en el hilo de Qt
+	std::atomic<int64_t> obsPendingNs{0}; // segundos de OBS aún sin aplicar, en ns
+	std::atomic<bool> obsStepQueued{false};
+	std::atomic<bool> obsWanted{false}; // algún notch con reloj de OBS se está moviendo
+	static void onObsTick(void *data, float seconds);
+	void obsStep();
+	void wakeObsClock();
 	std::array<obs_hotkey_id, notch::COUNT + 1> hotkeys; // un atajo por estado y abrir/cerrar
 	std::string program, preview;
 

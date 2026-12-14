@@ -41,6 +41,7 @@ const char *K_BAR = "sd_notch_bar";
 const char *K_HUD = "sd_notch_hud_secs";
 const char *K_ALERT = "sd_notch_alert_secs";
 const char *K_REDUCE = "sd_notch_reduce_motion";
+const char *K_OBS_CLOCK = "sd_notch_obs_clock";
 
 bool big(State s)
 {
@@ -136,6 +137,7 @@ Config Config::read(obs_source_t *filter)
 	if (obs_data_has_user_value(s, K_ALERT))
 		c.alertSecs = obs_data_get_double(s, K_ALERT);
 	c.reduceMotion = obs_data_get_bool(s, K_REDUCE);
+	c.obsClock = obs_data_get_bool(s, K_OBS_CLOCK);
 	c.style = std::clamp(c.style, 0, 2);
 	c.scale = std::clamp(c.scale, 0.5, 4.0);
 	c.bar = std::clamp(c.bar, 16.0, 60.0);
@@ -151,6 +153,7 @@ void Config::write(obs_source_t *filter) const
 	obs_data_set_double(d, K_HUD, hudSecs);
 	obs_data_set_double(d, K_ALERT, alertSecs);
 	obs_data_set_bool(d, K_REDUCE, reduceMotion);
+	obs_data_set_bool(d, K_OBS_CLOCK, obsClock);
 	obs_source_update(filter, d);
 }
 
@@ -162,7 +165,16 @@ bool Spring::advance(double dt, double response, double damping, double eps)
 	const double y0 = x - target; // desplazamiento respecto al destino
 	const double v0 = v;
 	double y, vy;
-	if (damping >= 1.0) {
+	if (damping > 1.0 + 1e-6) {
+		// Sobreamortiguado: dos exponenciales con raíces r1, r2 = -w0·(ζ ∓ sqrt(ζ² - 1))
+		const double s = w0 * std::sqrt(damping * damping - 1.0);
+		const double r1 = -damping * w0 + s, r2 = -damping * w0 - s;
+		const double c2 = (v0 - r1 * y0) / (r2 - r1);
+		const double c1 = y0 - c2;
+		const double e1 = std::exp(r1 * dt), e2 = std::exp(r2 * dt);
+		y = c1 * e1 + c2 * e2;
+		vy = c1 * r1 * e1 + c2 * r2 * e2;
+	} else if (damping >= 1.0) {
 		// Crítico: y(t) = (y0 + (v0 + w0·y0)·t)·e^(-w0·t)
 		const double c = v0 + w0 * y0;
 		const double e = std::exp(-w0 * dt);

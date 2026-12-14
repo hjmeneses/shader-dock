@@ -166,6 +166,7 @@ ShaderDock::ShaderDock(QWidget *parent) : QWidget(parent)
 		signal_handler_connect(sh, s, onStructure, this);
 	signal_handler_connect(sh, "source_update", onSourceUpdate, this);
 	obs_frontend_add_event_callback(frontendEvent, this);
+	obs_add_tick_callback(onObsTick, this);
 
 	render();
 	scheduleRefresh();
@@ -177,6 +178,7 @@ ShaderDock::ShaderDock(QWidget *parent) : QWidget(parent)
 ShaderDock::~ShaderDock()
 {
 	alive = false;
+	obs_remove_tick_callback(onObsTick, this);
 	signal_handler_t *sh = obs_get_signal_handler();
 	for (const char *s : STRUCTURE_SIGNALS)
 		signal_handler_disconnect(sh, s, onStructure, this);
@@ -681,8 +683,13 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		opts->addWidget(named(T("NotchBar"), "sdNotchLbl"));
 		opts->addWidget(bar);
 		v->addLayout(opts);
+		// Para comparar: resortes con el QTimer del dock (como siempre) o un paso por cuadro de OBS
+		auto *obsClock = new QCheckBox(T("NotchObsClock"));
+		obsClock->setToolTip(T("NotchObsClockTip"));
+		obsClock->setChecked(cfg.obsClock);
+		v->addWidget(obsClock);
 
-		auto change = [this, key, style, scale, bar] {
+		auto change = [this, key, style, scale, bar, obsClock] {
 			auto d = notches.find(key);
 			FilterItem *i = find(key);
 			if (d == notches.end() || !i)
@@ -691,6 +698,7 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 			c.style = style->currentIndex();
 			c.scale = scale->value();
 			c.bar = bar->value();
+			c.obsClock = obsClock->isChecked();
 			c.write(i->filter);
 			d->second.setConfig(c);
 			startTimer();
@@ -698,6 +706,7 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		connect(style, QOverload<int>::of(&QComboBox::currentIndexChanged), this, change);
 		connect(scale, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, change);
 		connect(bar, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, change);
+		connect(obsClock, &QCheckBox::toggled, this, change);
 	}
 
 	if (it.type == FilterType::Effect3D || it.type == FilterType::BfxRotation) {
@@ -825,7 +834,8 @@ void ShaderDock::animate()
 	lastTick = t;
 	bool notchBusy = false;
 	for (auto &[key, drv] : notches) {
-		if (!drv.active())
+		// Los de reloj de OBS los avanza obsStep, un paso por cuadro
+		if (!drv.active() || drv.config().obsClock)
 			continue;
 		FilterItem *it = find(key);
 		if (!it)
@@ -843,10 +853,62 @@ void ShaderDock::animate()
 
 void ShaderDock::startTimer()
 {
+	wakeObsClock();
 	if (animTimer.isActive())
 		return;
 	lastTick = now();
 	animTimer.start();
+}
+
+/* ------------------------------------------------------------------ reloj de OBS */
+
+// Hilo de video: una vez por cuadro. Solo suma y, si no hay un paso en camino, pide uno.
+void ShaderDock::onObsTick(void *data, float seconds)
+{
+	auto *d = static_cast<ShaderDock *>(data);
+	if (!d->obsWanted.load(std::memory_order_relaxed))
+		return;
+	d->obsPendingNs.fetch_add((int64_t)((double)seconds * 1e9), std::memory_order_relaxed);
+	if (d->obsStepQueued.exchange(true))
+		return;
+	QMetaObject::invokeMethod(d, [d] { d->obsStep(); }, Qt::QueuedConnection);
+}
+
+// Hilo de Qt: aplica los segundos de OBS acumulados (normalmente uno o dos cuadros)
+void ShaderDock::obsStep()
+{
+	obsStepQueued.store(false);
+	const double dt = (double)obsPendingNs.exchange(0) / 1e9;
+	if (!alive)
+		return;
+	const double t = now();
+	bool busy = false;
+	for (auto &[key, drv] : notches) {
+		if (!drv.config().obsClock || !drv.active())
+			continue;
+		FilterItem *it = find(key);
+		if (!it)
+			continue;
+		const notch::State before = drv.state();
+		drv.tick(it->filter, it->source, t, dt);
+		if (drv.state() != before)
+			showNotch(key);
+		busy |= drv.active();
+	}
+	if (!busy)
+		obsWanted.store(false);
+}
+
+// Hay algo que mover con reloj de OBS: el tick empieza a contar desde aquí
+void ShaderDock::wakeObsClock()
+{
+	bool any = false;
+	for (auto &[key, drv] : notches)
+		any |= drv.config().obsClock && drv.active();
+	if (any && !obsWanted.load()) {
+		obsPendingNs.store(0);
+		obsWanted.store(true);
+	}
 }
 
 /* ------------------------------------------------------------------ notch */
