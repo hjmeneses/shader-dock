@@ -1,0 +1,16 @@
+{
+  "display_name": "Shader Dock",
+  "id": "com.github.hjmeneses.shader-dock",
+  "version": "@PLUGIN_VERSION@",
+  "authors": ["hjmeneses"],
+  "name": "shader-dock",
+  "description": "Native OBS dock to play and control shader, 3D and perspective filters",
+  "os_arch": "windows-x64, macos, ubuntu-x86_64",
+  "urls": {
+    "repository": "https://github.com/hjmeneses/shader-dock",
+    "website": "https://github.com/hjmeneses/shader-dock",
+    "support": "https://github.com/hjmeneses/shader-dock/issues"
+  },
+  "has_banner": false,
+  "has_icon": false
+}
