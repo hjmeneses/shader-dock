@@ -44,7 +44,7 @@ if (!Array.isArray(list)) { console.error(`${src} debe ser una lista JSON`); pro
 
 // 1. Estructura del catálogo / catalog structure
 const TYPES = new Set(['sequence', 'continuous', 'stinger', 'corners', 'notch']);
-const KEYS = new Set(['repo', 'label', 'label_en', 'type', 'duration', 'files', 'kinds']);
+const KEYS = new Set(['repo', 'label', 'label_en', 'type', 'duration', 'files', 'kinds', 'packs']);
 const isStrList = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string' && x);
 const owner = new Map(); // archivo → repo
 list.forEach((e, i) => {
@@ -59,6 +59,7 @@ list.forEach((e, i) => {
   if (e.type === 'sequence' && e.duration === undefined) err(`${at}: una "sequence" necesita "duration"`);
   if (e.files !== undefined && !isStrList(e.files)) err(`${at}: "files" debe ser una lista de nombres`);
   if (e.kinds !== undefined && !isStrList(e.kinds)) err(`${at}: "kinds" debe ser una lista de tipos de filtro`);
+  if (e.packs !== undefined && (!isStrList(e.packs) || e.kinds === undefined)) err(`${at}: "packs" debe ser una lista de packs, junto con "kinds"`);
   const files = isStrList(e.files) ? e.files : [], kinds = isStrList(e.kinds) ? e.kinds : [];
   if (!files.length && !kinds.length) err(`${at}: necesita "files" o "kinds"`);
   for (const f of files) {

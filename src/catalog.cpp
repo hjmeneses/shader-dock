@@ -73,10 +73,10 @@ void add_filters(Catalog &cat, obs_source_t *parent)
 				it.own = true;
 				it.detail = "BFX · script";
 			} else {
-				const ManifestEntry *native = manifest::by_kind(id);
+				OBSDataAutoRelease s = obs_source_get_settings(filter);
+				const ManifestEntry *native = manifest::by_kind(id, obs_data_get_string(s, "pack"));
 				if (!native && strcmp(id, SHADER_FILTER) != 0)
 					return;
-				OBSDataAutoRelease s = obs_source_get_settings(filter);
 				std::string file;
 				if (!native && obs_data_get_bool(s, "from_file"))
 					file = base_name_lower(obs_data_get_string(s, "shader_file_name"));

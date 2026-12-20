@@ -33,6 +33,9 @@ struct ManifestEntry {
 	double duration = 0.0;
 	std::vector<std::string> files; // nombres de archivo .shader, en minúsculas
 	std::vector<std::string> kinds; // tipos de filtro nativos (plugins)
+	// Con kinds: solo filtros cuyo ajuste "pack" sea uno de estos (Schnusky FX usa un tipo para todos
+	// sus packs). Una entrada sin packs es la de reserva para ese tipo.
+	std::vector<std::string> packs;
 
 	const std::string &display_label() const;
 };
@@ -46,5 +49,5 @@ void load();
 void fetch(QObject *owner, std::function<void()> changed);
 void shutdown(); // corta la descarga si sigue en curso (al descargar el plugin)
 const ManifestEntry *by_file(const std::string &file_lower);
-const ManifestEntry *by_kind(const std::string &kind);
+const ManifestEntry *by_kind(const std::string &kind, const std::string &pack = {});
 } // namespace manifest

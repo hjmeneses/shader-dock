@@ -30,6 +30,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include <curl/curl.h>
 
+#include <algorithm>
 #include <atomic>
 #include <deque>
 #include <thread>
@@ -75,7 +76,7 @@ namespace {
 std::string key(const ManifestEntry &e)
 {
 	const std::string &id = !e.files.empty() ? e.files[0] : !e.kinds.empty() ? e.kinds[0] : e.label;
-	return e.repo + "|" + id;
+	return e.repo + "|" + id + (e.packs.empty() ? std::string() : "|" + e.packs[0]);
 }
 
 // Lee un shaders.json; false si no existe o no es una lista válida
@@ -103,6 +104,8 @@ bool read(const char *path, std::vector<ManifestEntry> &out)
 			e.files.push_back(lower(f.toString().toStdString()));
 		for (const QJsonValue k : o["kinds"].toArray())
 			e.kinds.push_back(k.toString().toStdString());
+		for (const QJsonValue p : o["packs"].toArray())
+			e.packs.push_back(p.toString().toStdString());
 		out.push_back(std::move(e));
 	}
 	return true;
@@ -274,11 +277,19 @@ const ManifestEntry *manifest::by_file(const std::string &file_lower)
 	return nullptr;
 }
 
-const ManifestEntry *manifest::by_kind(const std::string &kind)
+const ManifestEntry *manifest::by_kind(const std::string &kind, const std::string &pack)
 {
-	for (const auto &e : entries)
-		for (const auto &k : e.kinds)
-			if (k == kind)
-				return &e;
-	return nullptr;
+	// Primero la entrada de ese pack; si no hay, la de reserva (sin packs)
+	const ManifestEntry *fallback = nullptr;
+	for (const auto &e : entries) {
+		if (std::find(e.kinds.begin(), e.kinds.end(), kind) == e.kinds.end())
+			continue;
+		if (e.packs.empty()) {
+			if (!fallback)
+				fallback = &e;
+		} else if (!pack.empty() && std::find(e.packs.begin(), e.packs.end(), pack) != e.packs.end()) {
+			return &e;
+		}
+	}
+	return fallback;
 }
