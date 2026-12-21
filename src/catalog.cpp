@@ -46,6 +46,55 @@ bool has_value(obs_data_t *s, const char *name)
 	return obs_data_has_user_value(s, name) || obs_data_has_default_value(s, name);
 }
 
+// Cada elemento de escena (en escenas y grupos) que muestra la fuente
+template<typename F> void for_each_item_of(obs_source_t *source, F &&fn)
+{
+	struct Ctx {
+		obs_source_t *source;
+		F *fn;
+	} ctx{source, &fn};
+	auto visit = [](void *param, obs_source_t *container) {
+		obs_scene_t *scene = obs_group_or_scene_from_source(container);
+		if (scene)
+			obs_scene_enum_items(
+				scene,
+				[](obs_scene_t *, obs_sceneitem_t *item, void *p) {
+					auto *c = static_cast<Ctx *>(p);
+					if (obs_sceneitem_get_source(item) == c->source)
+						(*c->fn)(item);
+					return true;
+				},
+				param);
+		return true;
+	};
+	obs_enum_scenes(visit, &ctx);
+}
+
+// Fuentes propias (caja de voz, fuego, squircle…): un renglón para la fuente misma, sin filtro. El
+// interruptor muestra u oculta sus elementos de escena, como el ojo de OBS.
+void add_own_source(Catalog &cat, obs_source_t *source)
+{
+	if (obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT)
+		return;
+	const char *id = obs_source_get_unversioned_id(source);
+	const ManifestEntry *entry = id ? manifest::by_kind(id, "") : nullptr;
+	if (!entry || entry->type == "stinger")
+		return;
+	FilterItem it;
+	it.entry = entry;
+	it.own = true;
+	it.is_source = true;
+	it.detail = entry->repo;
+	it.type = entry->type == "sequence" ? FilterType::Sequence : FilterType::Continuous;
+	it.source = source;
+	it.filter = source;
+	it.source_name = obs_source_get_name(source);
+	it.filter_name = it.source_name;
+	it.key = it.source_name + '\x1f';
+	read_state(it);
+	cat.items.push_back(std::move(it));
+}
+
 void add_filters(Catalog &cat, obs_source_t *parent)
 {
 	struct Ctx {
@@ -131,9 +180,21 @@ void add_children(Catalog &cat, obs_source_t *container)
 
 } // namespace
 
+bool source_shown(obs_source_t *source)
+{
+	bool shown = false;
+	for_each_item_of(source, [&](obs_sceneitem_t *item) { shown = shown || obs_sceneitem_visible(item); });
+	return shown;
+}
+
+void show_source(obs_source_t *source, bool on)
+{
+	for_each_item_of(source, [&](obs_sceneitem_t *item) { obs_sceneitem_set_visible(item, on); });
+}
+
 void read_state(FilterItem &it)
 {
-	it.enabled = obs_source_enabled(it.filter);
+	it.enabled = it.is_source ? source_shown(it.source) : obs_source_enabled(it.filter);
 	if (it.type != FilterType::Sequence)
 		return;
 	OBSDataAutoRelease s = obs_source_get_settings(it.filter);
@@ -187,6 +248,7 @@ Catalog build_catalog()
 	for (size_t i = 0; i < order.size(); i++) {
 		if (i < scenes_and_groups)
 			add_children(cat, order[i]);
+		add_own_source(cat, order[i]);
 		add_filters(cat, order[i]);
 	}
 

@@ -149,6 +149,7 @@ private:
 	static void frontendEvent(enum obs_frontend_event event, void *data);
 	static void onStructure(void *data, calldata_t *cd);
 	static void onFilterSignal(void *data, calldata_t *cd);
+	static void onItemVisible(void *data, calldata_t *cd);
 	static void onSourceUpdate(void *data, calldata_t *cd);
 	bool alive = true;
 };

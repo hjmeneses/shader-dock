@@ -39,8 +39,9 @@ struct FilterItem {
 	OBSSource source; // referencias fuertes: se sueltan al reconstruir el catálogo
 	OBSSource filter;
 	const ManifestEntry *entry = nullptr;
-	bool own = false;    // reconocido (manifiesto, 3D Effect o BFX); los demás son "otros shaders"
-	bool second = false; // 3D Effect 2 en lugar del original
+	bool own = false;       // reconocido (manifiesto, 3D Effect o BFX); los demás son "otros shaders"
+	bool second = false;    // 3D Effect 2 en lugar del original
+	bool is_source = false; // fuente propia sin filtro: filter == source, "enabled" = visible en escena
 	std::string detail;
 	FilterType type = FilterType::Continuous;
 
@@ -65,6 +66,10 @@ struct Catalog {
 
 Catalog build_catalog();
 void read_state(FilterItem &it);
+
+// Fuentes propias: visibles en alguna escena, y mostrar u ocultar todos sus elementos de escena
+bool source_shown(obs_source_t *source);
+void show_source(obs_source_t *source, bool on);
 
 // Todo lo que se ve desde una escena: ella, sus fuentes, y lo que hay dentro de grupos y escenas
 // anidadas, a cualquier profundidad

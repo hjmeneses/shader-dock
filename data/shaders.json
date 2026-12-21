@@ -311,5 +311,86 @@
     "packs": [
       "film-halation"
     ]
+  },
+  {
+    "repo": "schnusky-loupe",
+    "label": "Lupa (plugin)",
+    "label_en": "Loupe (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_loupe_filter"
+    ]
+  },
+  {
+    "repo": "k2i-voicebox",
+    "label": "Caja de voz K2I (plugin)",
+    "label_en": "K2I voice box (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "k2i_voicebox_source"
+    ]
+  },
+  {
+    "repo": "psx-fire",
+    "label": "PSX Fire (plugin)",
+    "label_en": "PSX Fire (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "psx_fire_source"
+    ]
+  },
+  {
+    "repo": "obs-squircle",
+    "label": "Squircle (plugin)",
+    "label_en": "Squircle (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "squircle_source"
+    ]
+  },
+  {
+    "repo": "svg-vector",
+    "label": "SVG vectorial (plugin)",
+    "label_en": "SVG vector (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "svg_vector_source"
+    ]
+  },
+  {
+    "repo": "markdown-fx",
+    "label": "Markdown FX (plugin)",
+    "label_en": "Markdown FX (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "mdfx_source"
+    ]
+  },
+  {
+    "repo": "schnusky-jxl",
+    "label": "Imagen JPEG XL (plugin)",
+    "label_en": "JPEG XL image (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_jxl_source"
+    ]
+  },
+  {
+    "repo": "schnusky-natural-pitch",
+    "label": "Natural Pitch (voz)",
+    "label_en": "Natural Pitch (voice)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_natural_pitch_filter"
+    ]
+  },
+  {
+    "repo": "schnusky-perfect-pitch",
+    "label": "Perfect Pitch (voz)",
+    "label_en": "Perfect Pitch (voice)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_perfect_pitch_filter"
+    ]
   }
 ]

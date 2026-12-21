@@ -204,6 +204,17 @@ void ShaderDock::onFilterSignal(void *data, calldata_t *cd)
 				  Q_ARG(quintptr, src));
 }
 
+// El ojo de una fuente propia cambió (en OBS o desde el dock): se vuelve a leer su renglón
+void ShaderDock::onItemVisible(void *data, calldata_t *cd)
+{
+	auto *item = static_cast<obs_sceneitem_t *>(calldata_ptr(cd, "item"));
+	if (!item)
+		return;
+	auto src = (quintptr)obs_sceneitem_get_source(item);
+	QMetaObject::invokeMethod(static_cast<ShaderDock *>(data), "filterChanged", Qt::QueuedConnection,
+				  Q_ARG(quintptr, src));
+}
+
 void ShaderDock::onSourceUpdate(void *data, calldata_t *cd)
 {
 	obs_source_t *src = static_cast<obs_source_t *>(calldata_ptr(cd, "source"));
@@ -273,6 +284,7 @@ void ShaderDock::refresh()
 		signal_handler_t *sh = obs_source_get_signal_handler(c);
 		sourceSignals.emplace_back(sh, "item_add", onStructure, this);
 		sourceSignals.emplace_back(sh, "item_remove", onStructure, this);
+		sourceSignals.emplace_back(sh, "item_visible", onItemVisible, this); // fuentes propias
 	}
 	for (const auto &p : cat.parents)
 		sourceSignals.emplace_back(obs_source_get_signal_handler(p), "reorder_filters", onStructure, this);
@@ -837,7 +849,10 @@ void ShaderDock::apply(FilterItem &it, double progress, int autoPlay)
 void ShaderDock::setEnabled(FilterItem &it, bool on)
 {
 	it.enabled = on;
-	obs_source_set_enabled(it.filter, on);
+	if (it.is_source)
+		show_source(it.source, on);
+	else
+		obs_source_set_enabled(it.filter, on);
 	showRow(it);
 }
 

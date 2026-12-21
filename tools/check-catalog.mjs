@@ -58,7 +58,7 @@ list.forEach((e, i) => {
   if (e.duration !== undefined && !(typeof e.duration === 'number' && e.duration > 0)) err(`${at}: "duration" debe ser un número > 0`);
   if (e.type === 'sequence' && e.duration === undefined) err(`${at}: una "sequence" necesita "duration"`);
   if (e.files !== undefined && !isStrList(e.files)) err(`${at}: "files" debe ser una lista de nombres`);
-  if (e.kinds !== undefined && !isStrList(e.kinds)) err(`${at}: "kinds" debe ser una lista de tipos de filtro`);
+  if (e.kinds !== undefined && !isStrList(e.kinds)) err(`${at}: "kinds" debe ser una lista de tipos de filtro o fuente`);
   if (e.packs !== undefined && (!isStrList(e.packs) || e.kinds === undefined)) err(`${at}: "packs" debe ser una lista de packs, junto con "kinds"`);
   const files = isStrList(e.files) ? e.files : [], kinds = isStrList(e.kinds) ? e.kinds : [];
   if (!files.length && !kinds.length) err(`${at}: necesita "files" o "kinds"`);
