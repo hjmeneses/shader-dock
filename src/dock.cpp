@@ -409,7 +409,7 @@ QWidget *ShaderDock::emptyCard(const QString &title, const QString &text)
 
 	auto *art = new QLabel();
 	art->setAlignment(Qt::AlignCenter);
-	art->setPixmap(empty_art(colors.text, 96, devicePixelRatioF()));
+	art->setPixmap(empty_art(96, devicePixelRatioF()));
 	v->addWidget(art);
 
 	auto *head = named(title, "sdEmptyTitle");

@@ -67,5 +67,5 @@ private:
 	bool hover = false;
 };
 
-// Dibujo de la lista vacía (data/empty.svg) teñido de un color, de alto px lógicos
-QPixmap empty_art(const QColor &color, int height, qreal dpr);
+// Dibujo de la lista vacía (data/empty.png, a color), de alto px lógicos
+QPixmap empty_art(int height, qreal dpr);

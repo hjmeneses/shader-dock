@@ -18,7 +18,7 @@ Descarga el último [release](https://github.com/hjmeneses/shader-dock/releases/
 - **Ubuntu:** `sudo apt install ./shader-dock-<versión>-x86_64-linux-gnu.deb`.
 - **macOS:** instala el `.pkg`.
 
-Abre OBS y activa el dock en **Paneles → Shaders**. Si usabas el dock de navegador, puedes quitarlo: este lo reemplaza.
+Abre OBS y activa el dock en **Paneles → Efectos**. Si usabas el dock de navegador, puedes quitarlo: este lo reemplaza.
 
 ### Actualizar la lista de shaders
 
@@ -106,7 +106,7 @@ Download the latest [release](https://github.com/hjmeneses/shader-dock/releases/
 - **Ubuntu:** `sudo apt install ./shader-dock-<version>-x86_64-linux-gnu.deb`.
 - **macOS:** install the `.pkg`.
 
-Open OBS and turn on the dock in **Docks → Shaders**. If you used the browser dock, you can remove it: this one replaces it.
+Open OBS and turn on the dock in **Docks → Effects**. If you used the browser dock, you can remove it: this one replaces it.
 
 #### Updating the shader list
 

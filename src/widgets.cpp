@@ -18,10 +18,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "widgets.hpp"
 
+#include <QImage>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
-#include <QSvgRenderer>
 
 #include <obs-module.h>
 
@@ -252,24 +252,17 @@ void TabButton::paintEvent(QPaintEvent *)
 
 /* ------------------------------------------------------------------ lista vacía */
 
-QPixmap empty_art(const QColor &color, int height, qreal dpr)
+QPixmap empty_art(int height, qreal dpr)
 {
-	char *path = obs_module_file("empty.svg");
-	QSvgRenderer svg(QString::fromUtf8(path ? path : ""));
+	// PNG y no SVG: el borde negro del logo es un filtro (feMorphology) que el SVG de Qt no dibuja.
+	// Se genera de art/schnauzer.svg (ver art/README.md)
+	char *path = obs_module_file("empty.png");
+	QImage img(QString::fromUtf8(path ? path : ""));
 	bfree(path);
-	if (!svg.isValid())
+	if (img.isNull())
 		return {};
-	QSizeF size = svg.defaultSize();
-	const int width = (int)std::lround(size.width() * height / size.height());
-	QPixmap pm(QSize(width, height) * dpr);
+	const int h = (int)std::lround(height * dpr);
+	QPixmap pm = QPixmap::fromImage(img.scaledToHeight(h, Qt::SmoothTransformation));
 	pm.setDevicePixelRatio(dpr);
-	pm.fill(Qt::transparent);
-	QPainter p(&pm);
-	p.setRenderHint(QPainter::Antialiasing);
-	svg.render(&p, QRectF(0, 0, width, height));
-	// La forma queda; el color se cambia por el del texto
-	p.setCompositionMode(QPainter::CompositionMode_SourceIn);
-	p.fillRect(QRectF(0, 0, width, height), color);
-	p.end();
 	return pm;
 }
