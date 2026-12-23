@@ -717,7 +717,9 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 			b->setIconSize(QSize(13, 13));
 			b->setCursor(Qt::PointingHandCursor);
 			b->setToolTip(T("PowerTip"));
-			b->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred); // tan alto como el menú
+			// Tan alto como el menú: llena el renglón, con el margen que los temas de OBS dan a los menús
+			b->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+			b->setProperty("power", true);
 			// Ancho del texto más largo, para que el menú no se mueva al encender y apagar
 			QFont f = font();
 			f.setPixelSize(11);
