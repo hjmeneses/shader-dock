@@ -132,6 +132,21 @@ QIcon glyph_icon(Glyph g, const QColor &color)
 		path.addPolygon(QPolygonF({{6, 18}, {14.5, 12}, {6, 6}, {6, 18}}));
 		path.addRect(16, 6, 2, 12);
 		break;
+	case Glyph::Power: {
+		// Círculo abierto arriba y la raya: solo trazo, así que se convierte en relleno
+		const QRectF ring(5, 6, 14, 14);
+		QPainterPath line;
+		line.arcMoveTo(ring, 125);
+		line.arcTo(ring, 125, 290);
+		line.moveTo(12, 3.5);
+		line.lineTo(12, 11.5);
+		QPainterPathStroker pen;
+		pen.setWidth(2.4);
+		pen.setCapStyle(Qt::RoundCap);
+		path = pen.createStroke(line);
+		path.setFillRule(Qt::WindingFill);
+		break;
+	}
 	}
 	QIcon icon;
 	for (int size : {16, 32, 48}) {

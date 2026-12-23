@@ -106,6 +106,7 @@ bool read(const char *path, std::vector<ManifestEntry> &out)
 			e.kinds.push_back(k.toString().toStdString());
 		for (const QJsonValue p : o["packs"].toArray())
 			e.packs.push_back(p.toString().toStdString());
+		e.power = o["power"].toString().toStdString();
 		out.push_back(std::move(e));
 	}
 	return true;

@@ -76,6 +76,9 @@ private:
 		QPointer<QComboBox> notchStyle;
 		QPointer<QDoubleSpinBox> notchScale, notchBar;
 		QPointer<QCheckBox> notchClock;
+		// Schnusky FX
+		QPointer<QToolButton> power;
+		QPointer<QComboBox> preset;
 	};
 	struct Anim {
 		QElapsedTimer clock;

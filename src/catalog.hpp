@@ -51,6 +51,13 @@ struct FilterItem {
 	double progress = 0.0; // 0..100
 	bool auto_play = true;
 
+	// Schnusky FX: el pack elegido y los presets que ofrece
+	std::string pack;
+	std::vector<std::string> presets;
+	std::string preset;     // el último que se aplicó
+	bool has_power = false; // se enciende y apaga con animación (ManifestEntry::power)
+	bool power = true;
+
 	bool geometry() const
 	{
 		return type == FilterType::Corners || type == FilterType::Effect3D || type == FilterType::BfxRotation;
@@ -66,6 +73,10 @@ struct Catalog {
 
 Catalog build_catalog();
 void read_state(FilterItem &it);
+
+// Schnusky FX: aplica un preset del pack y enciende o apaga con la animación del filtro
+void apply_preset(FilterItem &it, const std::string &name);
+void set_power(FilterItem &it, bool on);
 
 // Fuentes propias: visibles en alguna escena, y mostrar u ocultar todos sus elementos de escena
 bool source_shown(obs_source_t *source);

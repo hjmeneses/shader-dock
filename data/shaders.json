@@ -313,6 +313,19 @@
     ]
   },
   {
+    "repo": "schnusky-fx",
+    "label": "Tele de tubo (Schnusky FX)",
+    "label_en": "CRT television (Schnusky FX)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_fx_filter"
+    ],
+    "packs": [
+      "crt-tube"
+    ],
+    "power": "crt-tube.power"
+  },
+  {
     "repo": "schnusky-loupe",
     "label": "Lupa (plugin)",
     "label_en": "Loupe (plugin)",

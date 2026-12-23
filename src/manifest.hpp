@@ -36,6 +36,9 @@ struct ManifestEntry {
 	// Con kinds: solo filtros cuyo ajuste "pack" sea uno de estos (Schnusky FX usa un tipo para todos
 	// sus packs). Una entrada sin packs es la de reserva para ese tipo.
 	std::vector<std::string> packs;
+	// Ajuste del filtro (true/false) que lo enciende y lo apaga con su propia animación, como la tele de
+	// Schnusky FX. Es aparte del interruptor del dock, que quita el filtro de golpe.
+	std::string power;
 
 	const std::string &display_label() const;
 };

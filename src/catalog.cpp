@@ -178,7 +178,53 @@ void add_children(Catalog &cat, obs_source_t *container)
 	cat.containers.emplace_back(container);
 }
 
+// Los presets salen de la lista que el propio filtro arma en sus propiedades: así el dock no tiene que
+// conocer los packs, y sirven también los que agregue el usuario
+const char *PRESET_LIST = "preset";
+const char *PRESET_BUTTON = "apply_preset";
+
+std::vector<std::string> read_presets(obs_source_t *filter)
+{
+	std::vector<std::string> names;
+	obs_properties_t *props = obs_source_properties(filter);
+	obs_property_t *list = obs_properties_get(props, PRESET_LIST);
+	if (list && obs_properties_get(props, PRESET_BUTTON) && obs_property_get_type(list) == OBS_PROPERTY_LIST &&
+	    obs_property_list_format(list) == OBS_COMBO_FORMAT_STRING)
+		for (size_t i = 0; i < obs_property_list_item_count(list); i++) {
+			const char *name = obs_property_list_item_string(list, i);
+			if (name && *name)
+				names.push_back(name);
+		}
+	obs_properties_destroy(props);
+	return names;
+}
+
 } // namespace
+
+void apply_preset(FilterItem &it, const std::string &name)
+{
+	OBSDataAutoRelease d = obs_data_create();
+	obs_data_set_string(d, PRESET_LIST, name.c_str());
+	obs_source_update(it.filter, d);
+
+	obs_properties_t *props = obs_source_properties(it.filter);
+	if (obs_property_t *button = obs_properties_get(props, PRESET_BUTTON))
+		obs_property_button_clicked(button, it.filter);
+	obs_properties_destroy(props);
+	obs_source_update_properties(it.filter); // por si la ventana de propiedades está abierta
+	it.preset = name;
+}
+
+void set_power(FilterItem &it, bool on)
+{
+	if (!it.has_power)
+		return;
+	OBSDataAutoRelease d = obs_data_create();
+	obs_data_set_bool(d, it.entry->power.c_str(), on);
+	obs_source_update(it.filter, d);
+	obs_source_update_properties(it.filter);
+	it.power = on;
+}
 
 bool source_shown(obs_source_t *source)
 {
@@ -195,9 +241,16 @@ void show_source(obs_source_t *source, bool on)
 void read_state(FilterItem &it)
 {
 	it.enabled = it.is_source ? source_shown(it.source) : obs_source_enabled(it.filter);
+	OBSDataAutoRelease s = obs_source_get_settings(it.filter);
+	if (it.entry && !it.entry->kinds.empty() && !it.is_source) {
+		it.pack = obs_data_get_string(s, "pack");
+		it.preset = obs_data_get_string(s, PRESET_LIST);
+		// Solo si el filtro instalado trae ese ajuste: una versión anterior del pack no lo tiene
+		it.has_power = !it.entry->power.empty() && has_value(s, it.entry->power.c_str());
+		it.power = it.has_power && obs_data_get_bool(s, it.entry->power.c_str());
+	}
 	if (it.type != FilterType::Sequence)
 		return;
-	OBSDataAutoRelease s = obs_source_get_settings(it.filter);
 	double d = obs_data_get_double(s, "duration");
 	it.duration = d > 0.0 ? d : (it.entry && it.entry->duration > 0.0 ? it.entry->duration : 8.0);
 	it.progress = obs_data_get_double(s, "progress");
@@ -256,6 +309,11 @@ Catalog build_catalog()
 	for (size_t i = from_frontend; i < order.size(); i++)
 		obs_source_release(order[i]);
 	obs_frontend_source_list_free(&scenes);
+
+	// Al final, sin ningún recorrido de OBS en curso: armar las propiedades vuelve a recorrer las fuentes
+	for (auto &it : cat.items)
+		if (!it.pack.empty())
+			it.presets = read_presets(it.filter);
 	return cat;
 }
 

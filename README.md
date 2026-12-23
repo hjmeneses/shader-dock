@@ -44,6 +44,7 @@ También reconoce los demás plugins propios: los filtros Lupa, Natural Pitch y 
 
 - **Secuencias** (cañón, sangre, túnel, títulos voladores, trazo de luz…): ▶ corre la secuencia una vez en su duración y el mismo botón la detiene; ⏮ y ⏭ llevan el progreso a 0 o a 100 %; una barra para moverlo a mano y la casilla **Bucle**.
 - **Efectos continuos** (liquid glass, glitch…): interruptor para encender y apagar.
+- **[Schnusky FX](https://github.com/hjmeneses/schnusky-fx):** un menú con los presets del pack, que se aplican al elegirlos. La Tele de tubo trae además **Encender / Apagar**, con su animación; el interruptor, en cambio, quita el filtro de golpe.
 
 ## Pestaña Geometría
 
@@ -74,6 +75,8 @@ La lista de shaders reconocidos es `data/shaders.json`, y es la fuente de verdad
 Cada entrada lleva `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` o `corners`), `duration` (para secuencias) y `files` y/o `kinds`.
 
 Un filtro o una fuente nativa se reconoce por su id (campo `kinds`); un *User-defined shader*, por el nombre de su archivo.
+
+Para Schnusky FX, `packs` elige la entrada según el pack del filtro, y `power` es el ajuste (sí o no) que lo enciende y apaga con animación, por ejemplo `crt-tube.power`. Los presets no se declaran: el dock los lee del filtro.
 
 ## Compilar
 
@@ -132,6 +135,7 @@ It also recognizes the other plugins of mine: the Loupe, Natural Pitch and Perfe
 
 - **Sequences** (gun barrel, blood, tunnel, flying titles, light trace…): ▶ plays the sequence once over its duration and the same button stops it; ⏮ and ⏭ take the progress to 0 or 100 %; a bar to move it by hand, and the **Loop** box.
 - **Continuous effects** (liquid glass, glitch…): a switch to turn them on and off.
+- **[Schnusky FX](https://github.com/hjmeneses/schnusky-fx):** a menu with the pack's presets, applied as you pick them. CRT television also gets **Power on / Power off**, with its animation; the switch removes the filter at once instead.
 
 ### Geometry tab
 
@@ -162,6 +166,8 @@ The list of known shaders is `data/shaders.json`, and it is the single source of
 Each entry has `repo`, `label`, `label_en`, `type` (`sequence`, `continuous`, `stinger` or `corners`), `duration` (for sequences) and `files` and/or `kinds`.
 
 A native filter or source is recognized by its id (the `kinds` field); a *User-defined shader*, by its file name.
+
+For Schnusky FX, `packs` picks the entry from the filter's pack, and `power` is the on/off setting that turns it on and off with an animation, for example `crt-tube.power`. Presets are not declared: the dock reads them from the filter.
 
 ### Build
 

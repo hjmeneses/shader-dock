@@ -46,6 +46,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 #include <algorithm>
 
@@ -81,6 +82,15 @@ void repolish(QWidget *w)
 		c->style()->polish(c);
 	}
 }
+
+// Sin rueda: al recorrer la lista del dock con el mouse encima cambiaría el preset, quizá al aire
+class PresetCombo : public QComboBox {
+public:
+	using QComboBox::QComboBox;
+
+protected:
+	void wheelEvent(QWheelEvent *e) override { e->ignore(); }
+};
 
 const char *hotkey_name(int i)
 {
@@ -341,7 +351,10 @@ void ShaderDock::filterChanged(quintptr filter)
 		if ((quintptr)it.filter.Get() != filter)
 			continue;
 		double progress = it.progress;
+		const std::string pack = it.pack;
 		read_state(it);
+		if (it.pack != pack)
+			scheduleRefresh(); // otro pack: cambian el nombre, los presets y el encendido
 		if (anims.count(it.key)) {
 			it.progress = progress; // manda la animación
 			it.auto_play = false;
@@ -694,6 +707,55 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 		});
 	}
 
+	if (it.has_power || !it.presets.empty()) {
+		auto *controls = new QHBoxLayout();
+		controls->setSpacing(6);
+		if (it.has_power) {
+			auto *b = new QToolButton();
+			b->setObjectName("sdState");
+			b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+			b->setIconSize(QSize(13, 13));
+			b->setCursor(Qt::PointingHandCursor);
+			b->setToolTip(T("PowerTip"));
+			b->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred); // tan alto como el menú
+			// Ancho del texto más largo, para que el menú no se mueva al encender y apagar
+			QFont f = font();
+			f.setPixelSize(11);
+			f.setWeight(QFont::DemiBold);
+			const QFontMetrics fm(f);
+			b->setMinimumWidth(
+				std::max(fm.horizontalAdvance(T("PowerOn")), fm.horizontalAdvance(T("PowerOff"))) + 40);
+			controls->addWidget(b);
+			row.power = b;
+			connect(b, &QToolButton::clicked, this, [this, key] {
+				if (FilterItem *i = find(key)) {
+					set_power(*i, !i->power);
+					showRow(*i);
+				}
+			});
+		}
+		if (!it.presets.empty()) {
+			auto *list = new PresetCombo();
+			list->setPlaceholderText(T("PresetNone"));
+			list->setToolTip(T("PresetTip"));
+			list->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+			list->setMinimumContentsLength(6);
+			for (const auto &name : it.presets)
+				list->addItem(QString::fromStdString(name));
+			controls->addWidget(list, 1);
+			row.preset = list;
+			// activated y no currentIndexChanged: elegir el mismo lo vuelve a aplicar
+			connect(list, &QComboBox::activated, this, [this, key](int index) {
+				FilterItem *i = find(key);
+				if (i && index >= 0 && index < (int)i->presets.size())
+					apply_preset(*i, i->presets[index]);
+			});
+		} else {
+			controls->addStretch(1);
+		}
+		v->addLayout(controls);
+	}
+
 	if (it.type == FilterType::Notch) {
 		// Estados: un botón por estado (el actual resaltado)
 		auto *grid = new QGridLayout();
@@ -816,6 +878,20 @@ void ShaderDock::showRow(const FilterItem &it)
 	}
 	if (row.play && !anims.count(it.key))
 		row.play->setToolTip(T("Play").arg(fmt(it.duration)));
+	if (row.power) {
+		// Como los botones de OBS: el texto dice lo que hará, y encendido se resalta
+		row.power->setText(T(it.power ? "PowerOff" : "PowerOn"));
+		row.power->setIcon(glyph_icon(Glyph::Power, it.power ? QColor(Qt::white) : colors.text));
+		if (row.power->property("playing").toBool() != it.power) {
+			row.power->setProperty("playing", it.power);
+			repolish(row.power);
+		}
+	}
+	if (row.preset) {
+		QSignalBlocker b(row.preset);
+		auto p = std::find(it.presets.begin(), it.presets.end(), it.preset);
+		row.preset->setCurrentIndex(p == it.presets.end() ? -1 : (int)(p - it.presets.begin()));
+	}
 }
 
 void ShaderDock::setPlaying(const std::string &key, bool playing)

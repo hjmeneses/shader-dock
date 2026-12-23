@@ -35,7 +35,7 @@ struct DockColors {
 
 QString dock_stylesheet(const DockColors &c);
 
-enum class Glyph { Start, Play, Stop, End };
+enum class Glyph { Start, Play, Stop, End, Power };
 QIcon glyph_icon(Glyph g, const QColor &color);
 
 // Interruptor tipo "switch" (como el del HTML)
