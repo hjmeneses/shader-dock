@@ -52,7 +52,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 namespace {
 
-const int TICK_MS = 16;     // ~60 cambios de Progreso por segundo mientras corre una secuencia
+const int TICK_MS = 16;     // la barra de Progreso y los resortes del notch, ~60 veces por segundo
 const int REFRESH_MS = 250; // se juntan los cambios de estructura que llegan seguidos
 
 QString T(const char *key)
@@ -307,8 +307,14 @@ void ShaderDock::refresh()
 	}
 
 	// Animaciones de filtros que ya no existen (el reloj se detiene solo en el siguiente paso)
-	for (auto a = anims.begin(); a != anims.end();)
-		a = find(a->first) ? std::next(a) : anims.erase(a);
+	for (auto a = anims.begin(); a != anims.end();) {
+		if (find(a->first)) {
+			++a;
+			continue;
+		}
+		stopRun(a->first);
+		a = anims.erase(a);
+	}
 	syncNotches();
 	// Las que siguen: el filtro sigue en Progreso animado, no en lo que se leyó
 	for (auto &a : anims)
@@ -939,11 +945,41 @@ void ShaderDock::setEnabled(FilterItem &it, bool on)
 // la corren solos nada más se disparan
 void ShaderDock::play(FilterItem &it)
 {
-	if (it.self_run)
+	startAnim(it); // también detiene la que estuviera corriendo
+	if (it.self_run) {
 		trigger(it);
-	else
-		set_progress(it, 0.0, 0);
-	startAnim(it);
+		return;
+	}
+	set_progress(it, 0.0, 0);
+	Run r;
+	r.filter = OBSGetWeakRef(it.filter);
+	r.duration = it.duration > 0.0 ? it.duration : 8.0;
+	std::lock_guard<std::mutex> lock(runsMutex);
+	runs[it.key] = r;
+}
+
+// Hilo de video, antes de que OBS mueva las fuentes: el cambio se ve en este mismo cuadro. El candado se
+// queda puesto al escribir para que, tras stopRun, ya no llegue ningún Progreso atrasado
+void ShaderDock::stepRuns(double seconds)
+{
+	std::lock_guard<std::mutex> lock(runsMutex);
+	for (auto r = runs.begin(); r != runs.end();) {
+		OBSSourceAutoRelease filter = obs_weak_source_get_source(r->second.filter);
+		r->second.seconds += seconds;
+		const double p = std::min(100.0, r->second.seconds / r->second.duration * 100.0);
+		if (filter) {
+			OBSDataAutoRelease d = obs_data_create();
+			obs_data_set_double(d, "progress", p);
+			obs_source_update(filter, d);
+		}
+		r = !filter || p >= 100.0 ? runs.erase(r) : std::next(r);
+	}
+}
+
+void ShaderDock::stopRun(const std::string &key)
+{
+	std::lock_guard<std::mutex> lock(runsMutex);
+	runs.erase(key);
 }
 
 void ShaderDock::startAnim(FilterItem &it)
@@ -952,7 +988,6 @@ void ShaderDock::startAnim(FilterItem &it)
 	Anim a;
 	a.clock.start();
 	a.duration = it.duration > 0.0 ? it.duration : 8.0;
-	a.self_run = it.self_run;
 	anims[it.key] = a;
 	it.auto_play = false;
 	it.progress = 0.0;
@@ -971,8 +1006,6 @@ void ShaderDock::animate()
 		}
 		double p = std::min(100.0, a->second.clock.elapsed() / (a->second.duration * 10.0));
 		it->progress = p;
-		if (!a->second.self_run)
-			set_progress(*it, p, -1);
 		showRow(*it);
 		if (p >= 100.0) {
 			std::string key = a->first;
@@ -1017,10 +1050,12 @@ void ShaderDock::startTimer()
 
 /* ------------------------------------------------------------------ reloj de OBS */
 
-// Hilo de video: una vez por cuadro. Solo suma y, si no hay un paso en camino, pide uno.
+// Hilo de video: una vez por cuadro. Mueve las secuencias; para el notch solo suma y, si no hay un paso en
+// camino, pide uno.
 void ShaderDock::onObsTick(void *data, float seconds)
 {
 	auto *d = static_cast<ShaderDock *>(data);
+	d->stepRuns(seconds);
 	if (!d->obsWanted.load(std::memory_order_relaxed))
 		return;
 	d->obsPendingNs.fetch_add((int64_t)((double)seconds * 1e9), std::memory_order_relaxed);
@@ -1152,6 +1187,7 @@ void ShaderDock::onHotkey(void *data, obs_hotkey_id id, obs_hotkey_t *, bool pre
 
 void ShaderDock::stop(const std::string &key)
 {
+	stopRun(key);
 	if (anims.erase(key))
 		setPlaying(key, false);
 }

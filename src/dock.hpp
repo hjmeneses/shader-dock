@@ -30,6 +30,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <atomic>
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -80,10 +81,17 @@ private:
 		QPointer<QToolButton> power;
 		QPointer<QComboBox> preset;
 	};
+	// Secuencia en curso, para la barra: el filtro lo mueven Run (abajo) o el propio pack
 	struct Anim {
 		QElapsedTimer clock;
 		double duration;
-		bool self_run = false; // la corre el pack: aquí solo se mueve la barra
+	};
+	// Secuencia que mueve el dock. El paso lo da el hilo de video, uno por cuadro y con los segundos de
+	// OBS: con un temporizador de Qt unos cuadros avanzaban más que otros y se veía a brincos
+	struct Run {
+		OBSWeakSource filter;
+		double duration;
+		double seconds = 0.0;
 	};
 
 	// Interfaz
@@ -110,6 +118,10 @@ private:
 	std::atomic<int64_t> obsPendingNs{0}; // segundos de OBS aún sin aplicar, en ns
 	std::atomic<bool> obsStepQueued{false};
 	std::atomic<bool> obsWanted{false}; // algún notch con reloj de OBS se está moviendo
+	std::mutex runsMutex;               // runs: lo usan el hilo de Qt y el de video
+	std::map<std::string, Run> runs;
+	void stepRuns(double seconds); // hilo de video
+	void stopRun(const std::string &key);
 	static void onObsTick(void *data, float seconds);
 	void obsStep();
 	void wakeObsClock();
