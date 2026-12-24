@@ -352,11 +352,18 @@ void ShaderDock::filterChanged(quintptr filter)
 			continue;
 		double progress = it.progress;
 		const std::string pack = it.pack;
+		const bool play = it.play;
 		read_state(it);
 		if (it.pack != pack)
 			scheduleRefresh(); // otro pack: cambian el nombre, los presets y el encendido
+		// Pack que corre solo: lo pueden disparar o detener desde sus propiedades o con su atajo
+		if (it.self_run && !it.triggered)
+			stop(it.key);
+		else if (it.self_run && it.play != play && it.pack == pack)
+			startAnim(it);
 		if (anims.count(it.key)) {
-			it.progress = progress; // manda la animación
+			if (!it.self_run || it.play == play)
+				it.progress = progress; // manda la animación
 			it.auto_play = false;
 		}
 		showRow(it);
@@ -691,10 +698,15 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 				jump(*i, 100.0);
 		});
 		connect(bPlay, &QToolButton::clicked, this, [this, key] {
-			if (anims.count(key))
+			FilterItem *i = find(key);
+			if (!anims.count(key)) {
+				if (i)
+					play(*i);
+			} else if (i && i->self_run) {
+				jump(*i, i->progress); // el pack seguiría solo: se queda donde va
+			} else {
 				stop(key);
-			else if (FilterItem *i = find(key))
-				play(*i);
+			}
 		});
 		// Solo los cambios del usuario: los del dock se hacen con las señales bloqueadas
 		connect(slider, &QSlider::valueChanged, this, [this, key](int value) {
@@ -913,17 +925,6 @@ void ShaderDock::setPlaying(const std::string &key, bool playing)
 
 /* ------------------------------------------------------------------ acciones */
 
-// progress < 0 o autoPlay < 0: no se tocan
-void ShaderDock::apply(FilterItem &it, double progress, int autoPlay)
-{
-	OBSDataAutoRelease d = obs_data_create();
-	if (progress >= 0.0)
-		obs_data_set_double(d, "progress", progress);
-	if (autoPlay >= 0)
-		obs_data_set_bool(d, "auto_play", autoPlay != 0);
-	obs_source_update(it.filter, d);
-}
-
 void ShaderDock::setEnabled(FilterItem &it, bool on)
 {
 	it.enabled = on;
@@ -934,17 +935,27 @@ void ShaderDock::setEnabled(FilterItem &it, bool on)
 	showRow(it);
 }
 
-// Inicia la secuencia: apaga el bucle y mueve Progreso de 0 a 100 en la duración del filtro
+// Inicia la secuencia: apaga el bucle y mueve Progreso de 0 a 100 en la duración del filtro. Los packs que
+// la corren solos nada más se disparan
 void ShaderDock::play(FilterItem &it)
+{
+	if (it.self_run)
+		trigger(it);
+	else
+		set_progress(it, 0.0, 0);
+	startAnim(it);
+}
+
+void ShaderDock::startAnim(FilterItem &it)
 {
 	stop(it.key);
 	Anim a;
 	a.clock.start();
 	a.duration = it.duration > 0.0 ? it.duration : 8.0;
+	a.self_run = it.self_run;
 	anims[it.key] = a;
 	it.auto_play = false;
 	it.progress = 0.0;
-	apply(it, 0.0, 0);
 	showRow(it);
 	setPlaying(it.key, true);
 	startTimer();
@@ -960,7 +971,8 @@ void ShaderDock::animate()
 		}
 		double p = std::min(100.0, a->second.clock.elapsed() / (a->second.duration * 10.0));
 		it->progress = p;
-		apply(*it, p, -1);
+		if (!a->second.self_run)
+			set_progress(*it, p, -1);
 		showRow(*it);
 		if (p >= 100.0) {
 			std::string key = a->first;
@@ -1158,7 +1170,7 @@ void ShaderDock::jump(FilterItem &it, double p)
 	stop(it.key);
 	it.auto_play = false;
 	it.progress = p;
-	apply(it, p, 0);
+	set_progress(it, p, 0);
 	showRow(it);
 }
 
@@ -1167,7 +1179,7 @@ void ShaderDock::setLoop(FilterItem &it, bool on)
 	if (on)
 		stop(it.key);
 	it.auto_play = on;
-	apply(it, -1.0, on ? 1 : 0);
+	set_progress(it, -1.0, on ? 1 : 0);
 	showRow(it);
 }
 

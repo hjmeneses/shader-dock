@@ -46,6 +46,21 @@ bool has_value(obs_data_t *s, const char *name)
 	return obs_data_has_user_value(s, name) || obs_data_has_default_value(s, name);
 }
 
+// Valores del ajuste "playback" de los packs con secuencia
+enum { PLAYBACK_LOOP = 0, PLAYBACK_ONCE = 1, PLAYBACK_MANUAL = 2 };
+
+bool has_value(obs_data_t *s, const std::string &name)
+{
+	return has_value(s, name.c_str());
+}
+
+// Un pack trae secuencia si tiene estos tres ajustes. Se reconoce por ellos y no por el catálogo: así
+// sirven también los packs del usuario
+bool pack_runs_sequence(obs_data_t *s, const std::string &prefix)
+{
+	return has_value(s, prefix + "playback") && has_value(s, prefix + "play") && has_value(s, prefix + "progress");
+}
+
 // Cada elemento de escena (en escenas y grupos) que muestra la fuente
 template<typename F> void for_each_item_of(obs_source_t *source, F &&fn)
 {
@@ -144,6 +159,13 @@ void add_filters(Catalog &cat, obs_source_t *parent)
 				else
 					it.type = has_value(s, "progress") ? FilterType::Sequence
 									   : FilterType::Continuous;
+				const std::string pack = native ? obs_data_get_string(s, "pack") : "";
+				if (it.type == FilterType::Continuous && !pack.empty() &&
+				    pack_runs_sequence(s, pack + ".")) {
+					it.type = FilterType::Sequence;
+					it.self_run = true;
+					it.prefix = pack + ".";
+				}
 			}
 
 			it.source = c->parent;
@@ -251,10 +273,46 @@ void read_state(FilterItem &it)
 	}
 	if (it.type != FilterType::Sequence)
 		return;
-	double d = obs_data_get_double(s, "duration");
+	double d = obs_data_get_double(s, (it.prefix + "duration").c_str());
 	it.duration = d > 0.0 ? d : (it.entry && it.entry->duration > 0.0 ? it.entry->duration : 8.0);
-	it.progress = obs_data_get_double(s, "progress");
-	it.auto_play = has_value(s, "auto_play") ? obs_data_get_bool(s, "auto_play") : true;
+	it.progress = obs_data_get_double(s, (it.prefix + "progress").c_str());
+	if (it.self_run) {
+		const long long mode = obs_data_get_int(s, (it.prefix + "playback").c_str());
+		it.auto_play = mode == PLAYBACK_LOOP;
+		it.triggered = mode == PLAYBACK_ONCE;
+		it.play = obs_data_get_bool(s, (it.prefix + "play").c_str());
+		if (it.triggered)
+			it.progress = 100.0; // ya corrió; mientras corre, la barra la lleva el dock
+	} else {
+		it.auto_play = has_value(s, "auto_play") ? obs_data_get_bool(s, "auto_play") : true;
+	}
+}
+
+void set_progress(FilterItem &it, double progress, int loop)
+{
+	OBSDataAutoRelease d = obs_data_create();
+	if (progress >= 0.0)
+		obs_data_set_double(d, (it.prefix + "progress").c_str(), progress);
+	if (loop >= 0 && it.self_run) {
+		obs_data_set_int(d, (it.prefix + "playback").c_str(), loop ? PLAYBACK_LOOP : PLAYBACK_MANUAL);
+		it.triggered = false;
+	} else if (loop >= 0) {
+		obs_data_set_bool(d, "auto_play", loop != 0);
+	}
+	obs_source_update(it.filter, d);
+}
+
+void trigger(FilterItem &it)
+{
+	if (!it.self_run)
+		return;
+	it.play = !it.play;
+	it.triggered = true;
+	OBSDataAutoRelease d = obs_data_create();
+	obs_data_set_int(d, (it.prefix + "playback").c_str(), PLAYBACK_ONCE);
+	obs_data_set_bool(d, (it.prefix + "play").c_str(), it.play);
+	obs_source_update(it.filter, d);
+	obs_source_update_properties(it.filter);
 }
 
 Catalog build_catalog()

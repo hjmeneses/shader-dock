@@ -83,6 +83,7 @@ private:
 	struct Anim {
 		QElapsedTimer clock;
 		double duration;
+		bool self_run = false; // la corre el pack: aquí solo se mueve la barra
 	};
 
 	// Interfaz
@@ -123,9 +124,9 @@ private:
 	void setPlaying(const std::string &key, bool playing);
 
 	// Acciones sobre el filtro
-	void apply(FilterItem &it, double progress, int autoPlay);
 	void setEnabled(FilterItem &it, bool on);
 	void play(FilterItem &it);
+	void startAnim(FilterItem &it);
 	void stop(const std::string &key);
 	void stopAll();
 	void jump(FilterItem &it, double p);

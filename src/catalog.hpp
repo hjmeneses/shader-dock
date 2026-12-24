@@ -57,6 +57,12 @@ struct FilterItem {
 	std::string preset;     // el último que se aplicó
 	bool has_power = false; // se enciende y apaga con animación (ManifestEntry::power)
 	bool power = true;
+	// Packs con secuencia: sus ajustes llevan el pack delante ("flying-titles.progress")
+	std::string prefix;
+	// El pack corre la secuencia solo (ajustes "playback" y "play"): el dock la dispara y su barra la sigue
+	bool self_run = false;
+	bool triggered = false; // en modo "una vez": la que manda es la del pack
+	bool play = false;      // el disparador: cada cambio empieza la secuencia
 
 	bool geometry() const
 	{
@@ -77,6 +83,11 @@ void read_state(FilterItem &it);
 // Schnusky FX: aplica un preset del pack y enciende o apaga con la animación del filtro
 void apply_preset(FilterItem &it, const std::string &name);
 void set_power(FilterItem &it, bool on);
+
+// Secuencias. progress < 0 o loop < 0: no se tocan
+void set_progress(FilterItem &it, double progress, int loop);
+// Solo con self_run: el pack corre la secuencia una vez, desde el principio
+void trigger(FilterItem &it);
 
 // Fuentes propias: visibles en alguna escena, y mostrar u ocultar todos sus elementos de escena
 bool source_shown(obs_source_t *source);

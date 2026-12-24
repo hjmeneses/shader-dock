@@ -326,6 +326,30 @@
     "power": "crt-tube.power"
   },
   {
+    "repo": "schnusky-fx",
+    "label": "Lluvia digital (Schnusky FX)",
+    "label_en": "Digital rain (Schnusky FX)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_fx_filter"
+    ],
+    "packs": [
+      "digital-rain"
+    ]
+  },
+  {
+    "repo": "schnusky-fx",
+    "label": "Títulos voladores (Schnusky FX)",
+    "label_en": "Flying titles (Schnusky FX)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_fx_filter"
+    ],
+    "packs": [
+      "flying-titles"
+    ]
+  },
+  {
     "repo": "schnusky-loupe",
     "label": "Lupa (plugin)",
     "label_en": "Loupe (plugin)",
