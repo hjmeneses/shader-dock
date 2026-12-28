@@ -350,6 +350,18 @@
     ]
   },
   {
+    "repo": "schnusky-fx",
+    "label": "Suelo mojado (Schnusky FX)",
+    "label_en": "Wet floor (Schnusky FX)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_fx_filter"
+    ],
+    "packs": [
+      "wet-floor"
+    ]
+  },
+  {
     "repo": "schnusky-loupe",
     "label": "Lupa (plugin)",
     "label_en": "Loupe (plugin)",
