@@ -112,7 +112,9 @@ Igual que la [plantilla oficial de plugins de OBS](https://github.com/obsproject
 
 El plugin se compila en CI para macOS y Ubuntu con cada cambio. Se probó en OBS 33 real en Ubuntu 26.04 (WSL): se instaló con el `.deb` de la release, OBS lo cargó y el panel descargó la lista de shaders actualizada. Falta probarlo en una Mac; si algo se ve distinto ahí, abre un issue.
 
-En Linux, el `.deb` instala en `/usr`, donde busca plugins el OBS del PPA de Ubuntu (`ppa:obsproject/obs-studio`). El `.deb` de OBS que se publica en GitHub instala en `/usr/local` y no busca en `/usr`. Con ese OBS, enlaza `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` en `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` y `/usr/share/obs/obs-plugins/shader-dock` en `/usr/local/share/obs/obs-plugins/`.
+En Linux, el `.deb` instala en `/usr`, donde busca plugins el OBS del PPA de Ubuntu (`ppa:obsproject/obs-studio`). El `.deb` de OBS que se publica en GitHub instala en `/usr/local` y no busca en `/usr`. Con ese OBS, enlaza `/usr/lib/x86_64-linux-gnu/obs-modules/plugins/shader-dock.so` en `/usr/local/lib/x86_64-linux-gnu/obs-modules/plugins/` y `/usr/share/obs/obs-modules/plugins/shader-dock` en `/usr/local/share/obs/obs-modules/plugins/`.
+
+> **Nota:** hasta la versión 0.6.0, el `.deb` usa la carpeta anterior de OBS: en esas rutas, cambia `obs-modules/plugins` por `obs-plugins`. Las versiones siguientes usan la carpeta nueva y piden OBS 33 o más nuevo.
 
 ## Transparencia y uso de IA
 
@@ -229,7 +231,9 @@ Like the official [OBS plugin template](https://github.com/obsproject/obs-plugin
 
 The plugin is built in CI for macOS and Ubuntu on every change. It was tried in real OBS 33 on Ubuntu 26.04 (WSL): installed from the release `.deb`, OBS loaded it and the dock downloaded the updated shader list. It still needs a try on a Mac; if something looks different there, please open an issue.
 
-On Linux, the `.deb` installs to `/usr`, where the OBS from the Ubuntu PPA (`ppa:obsproject/obs-studio`) looks for plugins. The OBS `.deb` published on GitHub installs to `/usr/local` and does not look in `/usr`. With that OBS, link `/usr/lib/x86_64-linux-gnu/obs-plugins/shader-dock.so` into `/usr/local/lib/x86_64-linux-gnu/obs-plugins/` and `/usr/share/obs/obs-plugins/shader-dock` into `/usr/local/share/obs/obs-plugins/`.
+On Linux, the `.deb` installs to `/usr`, where the OBS from the Ubuntu PPA (`ppa:obsproject/obs-studio`) looks for plugins. The OBS `.deb` published on GitHub installs to `/usr/local` and does not look in `/usr`. With that OBS, link `/usr/lib/x86_64-linux-gnu/obs-modules/plugins/shader-dock.so` into `/usr/local/lib/x86_64-linux-gnu/obs-modules/plugins/` and `/usr/share/obs/obs-modules/plugins/shader-dock` into `/usr/local/share/obs/obs-modules/plugins/`.
+
+> **Note:** up to version 0.6.0, the `.deb` uses the previous OBS folder: in those paths, replace `obs-modules/plugins` with `obs-plugins`. Later versions use the new folder and require OBS 33 or newer.
 
 ### Development Transparency & AI Disclosure
 
