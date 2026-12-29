@@ -43,6 +43,9 @@ if(ENABLE_QT)
   endif()
 endif()
 
+# API de obs-websocket: un solo encabezado, copiado tal cual de obsproject/obs-websocket (lib/)
+target_include_directories(${CMAKE_PROJECT_NAME} SYSTEM PRIVATE lib)
+
 target_sources(
   ${CMAKE_PROJECT_NAME}
   PRIVATE
@@ -59,6 +62,8 @@ target_sources(
     src/pads.hpp
     src/notch.cpp
     src/notch.hpp
+    src/websocket.cpp
+    src/websocket.hpp
 )
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})

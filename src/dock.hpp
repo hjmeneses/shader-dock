@@ -57,6 +57,12 @@ public:
 	explicit ShaderDock(QWidget *parent = nullptr);
 	~ShaderDock() override;
 
+	// Órdenes de otros programas (websocket.cpp), siempre en el hilo de Qt
+	void wsGetEffects(obs_data_t *in, obs_data_t *out);
+	void wsPlayEffect(obs_data_t *in, obs_data_t *out);
+	void wsStopEffect(obs_data_t *in, obs_data_t *out);
+	void wsSetEffectOn(obs_data_t *in, obs_data_t *out);
+
 public slots:
 	void scheduleRefresh();
 	void refresh();
@@ -132,6 +138,10 @@ private:
 	QFrame *buildFilter(FilterItem &it);
 	QWidget *emptyCard(const QString &title, const QString &text);
 	FilterItem *find(const std::string &key);
+	static QString labelOf(const FilterItem &it);
+	FilterItem *wsFind(obs_data_t *in, obs_data_t *out);
+	void wsDescribe(const FilterItem &it, obs_data_t *d);
+	void wsFresh();
 	void showRow(const FilterItem &it);
 	void setPlaying(const std::string &key, bool playing);
 
@@ -140,6 +150,7 @@ private:
 	void play(FilterItem &it);
 	void startAnim(FilterItem &it);
 	void stop(const std::string &key);
+	void stopPlaying(FilterItem &it);
 	void stopAll();
 	void jump(FilterItem &it, double p);
 	void setLoop(FilterItem &it, bool on);

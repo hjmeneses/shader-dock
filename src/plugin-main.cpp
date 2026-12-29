@@ -24,6 +24,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 
 #include "dock.hpp"
 #include "manifest.hpp"
+#include "websocket.hpp"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
@@ -32,6 +33,8 @@ const char *obs_module_description(void)
 {
 	return obs_module_text("Description");
 }
+
+static ShaderDock *shaderDock = nullptr; // es de la ventana de OBS
 
 bool obs_module_load(void)
 {
@@ -43,8 +46,14 @@ bool obs_module_load(void)
 		obs_log(LOG_ERROR, "could not add the dock");
 		return false;
 	}
+	shaderDock = dock;
 	obs_log(LOG_INFO, "plugin loaded successfully (version %s)", PLUGIN_VERSION);
 	return true;
+}
+
+void obs_module_post_load(void)
+{
+	websocket::start(shaderDock);
 }
 
 void obs_module_unload(void)

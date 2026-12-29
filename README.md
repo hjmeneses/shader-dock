@@ -64,6 +64,32 @@ Si mueves los sliders en las propiedades del filtro, el pad se pone al día.
 - La lista se actualiza sola al agregar, quitar o renombrar filtros, fuentes y escenas. El dock recuerda la pestaña y las casillas.
 - Textos en español e inglés, según el idioma de OBS.
 
+## Control desde otros programas
+
+Un Stream Deck, Streamer.bot o cualquier programa que hable con obs-websocket (el servidor que ya trae OBS: **Herramientas → Ajustes del servidor WebSocket**) puede usar los efectos con el pedido `CallVendorRequest`, con `vendorName` en `shader-dock`:
+
+| `requestType` | Qué hace | `requestData` |
+|---|---|---|
+| `GetEffects` | Lista los efectos con su estado | `live` (opcional): solo los de la escena al aire |
+| `PlayEffect` | Corre la secuencia una vez, como ▶ | `source`, `filter` |
+| `StopEffect` | La detiene donde va y quita el bucle | `source`, `filter` |
+| `SetEffectOn` | Enciende o apaga | `source`, `filter`, `on` (`true` o `false`; sin él, cambia al contrario) |
+
+```json
+{
+  "requestType": "CallVendorRequest",
+  "requestData": {
+    "vendorName": "shader-dock",
+    "requestType": "PlayEffect",
+    "requestData": { "source": "Intro", "filter": "Cañón" }
+  }
+}
+```
+
+- `source` y `filter` son los nombres que se ven en OBS, tal como los da `GetEffects`. Basta uno de los dos si no hay otro efecto con el que se confunda. En las fuentes propias, sin filtro, `filter` va vacío (`""`).
+- `SetEffectOn` usa la animación de encendido si el efecto la tiene, como la Tele de tubo.
+- La respuesta trae `ok` y el estado del efecto (`on`, `playing`, `loop`, `progress`…) o, si algo falla, `error` con el motivo.
+
 ## Agregar un shader
 
 La lista de shaders reconocidos es `data/shaders.json`, y es la fuente de verdad del catálogo: para agregar un shader, agrega aquí su entrada. Quien use el dock la recibe con el script de [Actualizar la lista de shaders](#actualizar-la-lista-de-shaders). Lo demás se pone al día solo:
@@ -154,6 +180,32 @@ If you move the sliders in the filter's properties, the pad catches up.
 - **Show other shaders** includes *User-defined shader* filters that are not from these repos.
 - The list refreshes by itself when filters, sources and scenes are added, removed or renamed. The dock remembers the tab and the boxes.
 - Text in Spanish and English, following OBS's language.
+
+### Control from other programs
+
+A Stream Deck, Streamer.bot or any program that talks to obs-websocket (the server that ships with OBS: **Tools → WebSocket Server Settings**) can use the effects through the `CallVendorRequest` request, with `shader-dock` as the `vendorName`:
+
+| `requestType` | What it does | `requestData` |
+|---|---|---|
+| `GetEffects` | Lists the effects and their state | `live` (optional): only those in the scene on air |
+| `PlayEffect` | Plays the sequence once, like ▶ | `source`, `filter` |
+| `StopEffect` | Stops it where it is and turns Loop off | `source`, `filter` |
+| `SetEffectOn` | Turns it on or off | `source`, `filter`, `on` (`true` or `false`; without it, it toggles) |
+
+```json
+{
+  "requestType": "CallVendorRequest",
+  "requestData": {
+    "vendorName": "shader-dock",
+    "requestType": "PlayEffect",
+    "requestData": { "source": "Intro", "filter": "Gun barrel" }
+  }
+}
+```
+
+- `source` and `filter` are the names you see in OBS, as `GetEffects` returns them. One of the two is enough if no other effect matches it. For sources of mine, which have no filter, `filter` is empty (`""`).
+- `SetEffectOn` uses the power animation if the effect has one, like CRT television.
+- The response has `ok` and the state of the effect (`on`, `playing`, `loop`, `progress`…) or, if something fails, `error` with the reason.
 
 ### Adding a shader
 

@@ -611,6 +611,14 @@ void ShaderDock::render()
 	scroll->verticalScrollBar()->setValue(scrollPos);
 }
 
+QString ShaderDock::labelOf(const FilterItem &it)
+{
+	return it.type == FilterType::Effect3D      ? T(it.second ? "Effect3D2" : "Effect3D")
+	       : it.type == FilterType::BfxRotation ? T("BfxRotation")
+	       : it.entry                           ? QString::fromStdString(it.entry->display_label())
+						    : QString::fromStdString(it.filter_name);
+}
+
 QFrame *ShaderDock::buildFilter(FilterItem &it)
 {
 	const std::string key = it.key;
@@ -626,10 +634,7 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 	enable->setChecked(it.enabled);
 	top->addWidget(enable, 0, Qt::AlignVCenter);
 
-	QString label = it.type == FilterType::Effect3D      ? T(it.second ? "Effect3D2" : "Effect3D")
-			: it.type == FilterType::BfxRotation ? T("BfxRotation")
-			: it.entry                           ? QString::fromStdString(it.entry->display_label())
-							     : QString::fromStdString(it.filter_name);
+	QString label = labelOf(it);
 	QString filterName = QString::fromStdString(it.filter_name);
 	QString detail = it.detail.empty() ? T("InlineShader") : QString::fromStdString(it.detail);
 	auto *names = new QVBoxLayout();
@@ -708,10 +713,8 @@ QFrame *ShaderDock::buildFilter(FilterItem &it)
 			if (!anims.count(key)) {
 				if (i)
 					play(*i);
-			} else if (i && i->self_run) {
-				jump(*i, i->progress); // el pack seguiría solo: se queda donde va
-			} else {
-				stop(key);
+			} else if (i) {
+				stopPlaying(*i);
 			}
 		});
 		// Solo los cambios del usuario: los del dock se hacen con las señales bloqueadas
@@ -1190,6 +1193,15 @@ void ShaderDock::stop(const std::string &key)
 	stopRun(key);
 	if (anims.erase(key))
 		setPlaying(key, false);
+}
+
+// Detiene la secuencia donde va
+void ShaderDock::stopPlaying(FilterItem &it)
+{
+	if (it.self_run)
+		jump(it, it.progress); // el pack seguiría solo
+	else
+		stop(it.key);
 }
 
 void ShaderDock::stopAll()
