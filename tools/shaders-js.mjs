@@ -14,7 +14,7 @@ if (!Array.isArray(list)) { console.error(`${src} debe ser una lista JSON`); pro
 
 const str = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const val = (v) => Array.isArray(v) ? `[${v.map(str).join(', ')}]` : typeof v === 'number' ? String(v) : str(v);
-const ORDER = ['repo', 'label', 'label_en', 'type', 'duration', 'files', 'kinds'];
+const ORDER = ['repo', 'label', 'label_en', 'type', 'duration', 'files', 'kinds', 'packs'];
 
 const HEADER = `// GENERADO desde shader-dock/data/shaders.json con tools/shaders-js.mjs: no lo edites aquí.
 // GENERATED from shader-dock/data/shaders.json by tools/shaders-js.mjs: do not edit here.
@@ -27,8 +27,8 @@ const HEADER = `// GENERADO desde shader-dock/data/shaders.json con tools/shader
 //               has Progress and Loop: the dock shows Play / Start / End and a progress bar
 //   continuous  corre solo: el dock da encender / apagar  ·  runs on its own: on / off switch
 //   stinger     transición: el dock no lo muestra  ·  transition: not listed
-//   notch       notch / isla con estados y resortes: el dock da los estados y los atajos
-//               notch / island with states and springs: the dock gives the states and hotkeys
+//   notch       notch / isla con estados y resortes: los estados y los atajos solo están en Shader Dock (plugin)
+//               notch / island with states and springs: states and hotkeys are only in Shader Dock (plugin)
 //   corners     esquinas tl/tr/br/bl: el dock da un pad con anclas para arrastrar
 //               tl/tr/br/bl corners: the dock shows a pad with draggable anchors
 //
@@ -36,6 +36,10 @@ const HEADER = `// GENERADO desde shader-dock/data/shaders.json con tools/shader
 // defecto del shader, por si el filtro no lo tiene guardado en sus ajustes.
 // "kinds" reconoce filtros nativos (plugins) por su tipo de filtro, en lugar de un archivo;
 // deben usar los mismos ajustes: progress (0..100), auto_play y duration.
+// "packs" distingue los efectos de un mismo filtro por su ajuste "pack"; la entrada sin packs es
+// la de reserva.
+// "packs" tells apart the effects of one filter by its "pack" setting; the entry without packs is
+// the fallback.
 `;
 
 let body = '';
