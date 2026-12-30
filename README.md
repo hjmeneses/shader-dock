@@ -38,7 +38,7 @@ Baja la lista más reciente a la carpeta de configuración del plugin (`plugin_c
 
 Los filtros que controla vienen de sus propios plugins y repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) con los shaders de schnusky-loving-spies, schnusky-retro-tv, schnusky-kr36, schnusky-liquid-glass y schnusky-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) y [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); y BFX 3D Rotation, el script que viene con OBS.
 
-También reconoce los demás plugins propios: los filtros Lupa, Natural Pitch y Perfect Pitch, que se prenden y apagan, y las fuentes Caja de voz K2I, PSX Fire, Squircle, SVG vectorial, Markdown FX e Imagen JPEG XL. En las fuentes, el interruptor las muestra u oculta en todas las escenas donde están, igual que el ojo de OBS.
+También reconoce los demás plugins propios: los filtros Lupa, Natural Pitch y Perfect Pitch, que se prenden y apagan, y las fuentes Caja de voz K2I, PSX Fire, Squircle, SVG vectorial, Markdown FX, Imagen JPEG XL e Imagen animada. En las fuentes, el interruptor las muestra u oculta en todas las escenas donde están, igual que el ojo de OBS.
 
 ## Pestaña Efectos
 
@@ -157,7 +157,7 @@ It downloads the latest list into the plugin's config folder (`plugin_config/sha
 
 The filters it controls come from their own plugins and repos: [obs-shaderfilter](https://github.com/exeldro/obs-shaderfilter) with the shaders from schnusky-loving-spies, schnusky-retro-tv, schnusky-kr36, schnusky-liquid-glass and schnusky-modern-tv; [Light Trace](https://github.com/hjmeneses/light-trace); [3D Effect](https://github.com/exeldro/obs-3d-effect) and [3D Effect 2](https://github.com/hjmeneses/obs-3d-effect/tree/effect-2); and BFX 3D Rotation, the script that ships with OBS.
 
-It also recognizes the other plugins of mine: the Loupe, Natural Pitch and Perfect Pitch filters, which it turns on and off, and the K2I Voice Box, PSX Fire, Squircle, SVG Vector, Markdown FX and JPEG XL Image sources. For sources, the switch shows or hides them in every scene they are in, like the OBS eye.
+It also recognizes the other plugins of mine: the Loupe, Natural Pitch and Perfect Pitch filters, which it turns on and off, and the K2I Voice Box, PSX Fire, Squircle, SVG Vector, Markdown FX, JPEG XL Image and Animated Image sources. For sources, the switch shows or hides them in every scene they are in, like the OBS eye.
 
 ### Effects tab
 

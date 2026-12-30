@@ -425,6 +425,15 @@
     ]
   },
   {
+    "repo": "schnusky-animated-image",
+    "label": "Imagen animada (plugin)",
+    "label_en": "Animated image (plugin)",
+    "type": "continuous",
+    "kinds": [
+      "schnusky_animated_image"
+    ]
+  },
+  {
     "repo": "schnusky-natural-pitch",
     "label": "Natural Pitch (voz)",
     "label_en": "Natural Pitch (voice)",
